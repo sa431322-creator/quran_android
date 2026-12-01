@@ -13,15 +13,27 @@ import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Which King Fahd (QPC) page fonts and page layout a text mushaf uses. Both are 604 pages of
- * 15 lines; every word is one glyph of its page's font.
+ * Which fonts and page layout a text mushaf uses. The King Fahd (QPC) editions are 604 pages of
+ * 15 lines with a font per page, every word one glyph of it; the IndoPak edition is 610 pages of
+ * 15 lines in one font that shapes its words from their letters.
  */
 enum class MushafEdition(
   internal val pagesAsset: String,
   internal val fontBaseUrl: String,
   internal val fontDirectory: String,
   /** whether the Tasnim server keeps a copy of these fonts */
-  internal val hasTasnimCopy: Boolean
+  internal val hasTasnimCopy: Boolean,
+  /** the one font of every page, in the app's assets; null for a font per page, downloaded */
+  internal val bundledFont: String? = null,
+  /**
+   * The file the bundled font is copied to: named for its version, so an app update that ships
+   * another font copies it again instead of keeping the old copy.
+   */
+  internal val bundledFontFile: String? = null,
+  /** the basmala row's text in the edition's own font; null for the Uthmani basmala font */
+  val basmala: String? = null,
+  /** how its lines are sized and justified */
+  val lineMetrics: MushafLineMetrics = MushafLineMetrics.QPC
 ) {
   /** QPC V4 (1441H) with tajweed colors */
   TAJWEED_V4(
@@ -37,7 +49,47 @@ enum class MushafEdition(
     "https://static-cdn.tarteel.ai/qul/fonts/quran_fonts/v2/ttf",
     "mushaf/v2",
     hasTasnimCopy = false
+  ),
+
+  /**
+   * The IndoPak mushaf, 15 lines (Qudratullah print, 610 pages), in QUL's IndoPak Nastaleeq
+   * (Hanafi) font: a trial.
+   */
+  INDOPAK(
+    "mushaf/indopak/pages.json",
+    fontBaseUrl = "",
+    fontDirectory = "mushaf/indopak",
+    hasTasnimCopy = false,
+    bundledFont = "mushaf/indopak/font.ttf",
+    bundledFontFile = "indopak-nastaleeq-hanafi-4.2.2.ttf",
+    basmala = "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ",
+    lineMetrics = MushafLineMetrics.INDOPAK
   )
+}
+
+/**
+ * How wide a full line of an edition's font runs, in em of its text size: the page's text is
+ * sized for [lineEm] across the page, lines wider than [typicalLineEm] are shrunk to it (or, with
+ * [minGapEm], shrunk only as far as keeps that space between their words), and lines narrower
+ * than [justifyThreshold] of the page are centered instead of justified.
+ */
+data class MushafLineMetrics(
+  val lineEm: Float,
+  val typicalLineEm: Float,
+  val justifyThreshold: Float,
+  val minGapEm: Float = 0f
+) {
+  companion object {
+    /** A full line of a QPC V4 page usually measures about 16.2 em of glyphs. */
+    val QPC = MushafLineMetrics(lineEm = 17.4f, typicalLineEm = 16.4f, justifyThreshold = 0.85f)
+
+    /**
+     * IndoPak lines vary more (11.6 em to 16.2 em of glyphs for 90% of them; the print fills them
+     * with wider spaces), so fuller lines are justified down to a lower fill, and a line too full
+     * for the page is shrunk only as far as keeps a fifth of an em between its words.
+     */
+    val INDOPAK = MushafLineMetrics(lineEm = 17.6f, typicalLineEm = 17.6f, justifyThreshold = 0.6f, minGapEm = 0.2f)
+  }
 }
 
 /**
@@ -47,7 +99,7 @@ enum class MushafEdition(
 class MushafRepository(
   context: Context,
   fallbackBaseUrl: String,
-  private val edition: MushafEdition = MushafEdition.TAJWEED_V4
+  val edition: MushafEdition = MushafEdition.TAJWEED_V4
 ) {
   private val appContext = context.applicationContext
   private val fallbackBaseUrl = if (edition.hasTasnimCopy) fallbackBaseUrl else ""
@@ -62,15 +114,36 @@ class MushafRepository(
 
   fun cachedFont(page: Int): File? = fontFile(page).takeIf { it.isFile }
 
-  /** Returns the page's font, downloading it when it is not stored yet. */
+  /** Returns the page's font, downloading it (or copying the bundled one) when it is not stored yet. */
   suspend fun font(page: Int): File {
     cachedFont(page)?.let { return it }
+    edition.bundledFont?.let { asset ->
+      return pageLocks.getOrPut(0) { Mutex() }.withLock {
+        cachedFont(page) ?: withContext(Dispatchers.IO) { copyBundled(asset) }
+      }
+    }
     return pageLocks.getOrPut(page) { Mutex() }.withLock {
       cachedFont(page) ?: withContext(Dispatchers.IO) { download(page) }
     }
   }
 
-  private fun fontFile(page: Int) = File(fontDirectory, "p$page.ttf")
+  private fun fontFile(page: Int) =
+    edition.bundledFontFile?.let { File(fontDirectory, it) } ?: File(fontDirectory, "p$page.ttf")
+
+  /** The bundled font as a file (a Compose font from a file can be shared by every page). */
+  private fun copyBundled(asset: String): File {
+    fontDirectory.mkdirs()
+    val target = fontFile(0)
+    val temp = File(fontDirectory, "${target.name}.part")
+    appContext.assets.open(asset).use { input -> temp.outputStream().use { input.copyTo(it) } }
+    if (!temp.renameTo(target)) {
+      temp.delete()
+      throw IOException("could not store the bundled font")
+    }
+    // an older version's copy is not read again
+    fontDirectory.listFiles()?.filter { it.name.endsWith(".ttf") && it != target }?.forEach { it.delete() }
+    return target
+  }
 
   /**
    * Tarteel first; when that fails, the copy on the Tasnim server (when the build names one).

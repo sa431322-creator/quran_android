@@ -16,6 +16,7 @@ dependencies {
 
   api(project(":pages:data:madani"))
   api(project(":pages:data:madaniv2"))
+  api(project(":pages:data:indopak"))
   api(project(":pages:common:madani"))
 
   implementation(libs.androidx.annotation)

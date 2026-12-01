@@ -22,4 +22,6 @@
 
   <string name="tajweed_title">مصحف التجويد</string>
   <string name="tajweed_description">مصحف التجويد.</string>
+  <string name="indopak_title">المصحف الهندي (نص)</string>
+  <string name="indopak_description">المصحف الهندي ١٥ سطراً، مرسوماً بخط النستعليق الهندي. تجريبي.</string>
 </resources>

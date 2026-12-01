@@ -6,4 +6,6 @@
   <string name="madani_v2_description">مصحف مدینهٔ منوره مجمع ملک فهد، با رسم الخط مجمع؛ روی هر صفحه‌نمایشی واضح.</string>
   <string name="madani_v2_images_title">مصحف مدینه (تصویری)</string>
   <string name="madani_v2_images_description">مصحف مدینه به صورت تصویر صفحه‌ها؛ یک بار دانلود می‌شود.</string>
+  <string name="indopak_title">مصحف هندی (متنی)</string>
+  <string name="indopak_description">مصحف هندی ۱۵ سطری، با خط نستعلیق هندی. آزمایشی.</string>
 </resources>

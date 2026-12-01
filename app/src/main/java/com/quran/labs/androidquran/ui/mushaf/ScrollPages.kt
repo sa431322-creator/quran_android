@@ -73,6 +73,8 @@ class ScrollPagesState {
   var startPage by mutableIntStateOf(1)
   /** the page at the middle of the screen */
   var currentPage by mutableIntStateOf(1)
+  /** the mushaf's last page (604 for the Madinah mushaf, 610 for the IndoPak one) */
+  var lastPage = 604
   /** a page to bring to the top (the reader went there by other means); cleared once done */
   var jumpTo by mutableStateOf<Int?>(null)
 
@@ -159,7 +161,7 @@ internal fun ScrollPages(
   ) {
     val all = pages ?: return@BoxWithConstraints
     // the frame around the layer shows the sura, juz and page number, so the pages do not
-    val pageHeight = mushafPageFullHeight(maxWidth, maxHeight, showLabels = false)
+    val pageHeight = mushafPageFullHeight(maxWidth, maxHeight, showLabels = false, repository.edition.lineMetrics)
     val pageHeightPx = with(LocalDensity.current) { pageHeight.toPx() }
     val seconds = AUTO_SCROLL_SECONDS_PER_PAGE[state.speed.coerceIn(AUTO_SCROLL_SECONDS_PER_PAGE.indices)]
     val pxPerSecond = pageHeightPx / seconds

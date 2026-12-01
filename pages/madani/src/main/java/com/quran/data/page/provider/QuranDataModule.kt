@@ -3,6 +3,7 @@ package com.quran.data.page.provider
 import com.quran.common.upgrade.LocalDataUpgrade
 import com.quran.common.upgrade.PreferencesUpgrade
 import com.quran.data.constant.DependencyInjectionConstants
+import com.quran.data.page.provider.indopak.IndoPakPageProvider
 import com.quran.data.page.provider.madani.MadaniV2ImagesPageProvider
 import com.quran.data.page.provider.madani.MadaniV2PageProvider
 import com.quran.data.pageinfo.mapper.AyahMapper
@@ -56,6 +57,15 @@ object QuranDataModule {
     @Named(DependencyInjectionConstants.TASNIM_API_BASE_URL) tasnimBaseUrl: String
   ): PageProvider {
     return MadaniV2ImagesPageProvider(tasnimBaseUrl)
+  }
+
+  /** The IndoPak mushaf drawn as text (a trial); its pages come from the app's PageViewFactoryProvider. */
+  @JvmStatic
+  @Provides
+  @IntoMap
+  @StringKey(IndoPakPageProvider.PAGE_TYPE)
+  fun provideIndoPakPageSet(): PageProvider {
+    return IndoPakPageProvider()
   }
 
   // Upstream's other mushafs (new Madani, line-by-line, Shemerly, tajweed images) are open source

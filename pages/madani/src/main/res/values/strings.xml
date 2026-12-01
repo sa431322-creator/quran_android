@@ -22,4 +22,6 @@
 
   <string name="tajweed_title">Tajweed Mushaf</string>
   <string name="tajweed_description">Mushaf with Tajweed coloring.</string>
+  <string name="indopak_title">IndoPak Mushaf (text)</string>
+  <string name="indopak_description">The 15-line IndoPak mushaf, drawn from the IndoPak Nastaleeq font. Trial.</string>
 </resources>

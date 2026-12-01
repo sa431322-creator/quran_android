@@ -40,7 +40,7 @@ class ReaderScrollPages(
 
   /** TV: the remote's left/right go to the top of the next or previous page. */
   fun turnPage(delta: Int) {
-    state.jumpTo = (state.currentPage + delta).coerceIn(1, 604)
+    state.jumpTo = (state.currentPage + delta).coerceIn(1, state.lastPage)
   }
 
   /** Whether the layer is showing and moving on its own (or stopped by a tap, in auto-scroll). */

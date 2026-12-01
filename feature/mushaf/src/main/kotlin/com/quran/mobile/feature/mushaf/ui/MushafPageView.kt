@@ -60,20 +60,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quran.mobile.feature.mushaf.data.MUSHAF_LINES_PER_PAGE
 import com.quran.mobile.feature.mushaf.data.MushafLine
+import com.quran.mobile.feature.mushaf.data.MushafLineMetrics
 import com.quran.mobile.feature.mushaf.data.MushafPage
 
-/**
- * A full line of a QPC V4 page usually measures about 16.2 em of glyphs, so the text is
- * sized for 17.4 em across the page and every page reads at the same size.
- */
-private const val LINE_EM = 17.4f
-/** Lines with less text than this (sura endings, the opening pages) are centered, not justified. */
-private const val JUSTIFY_THRESHOLD = 0.85f
-/**
- * Some V4 page fonts are not fitted yet: a few of their lines run up to 22 em. Lines wider
- * than a typical full line are shrunk to it, so every line keeps the page's word spacing.
- */
-private const val TYPICAL_LINE_EM = 16.4f
+// How wide lines run (and so the text size, which lines are shrunk and which are centered) is the
+// edition's MushafLineMetrics: a QPC V4 page's full line measures about 16.2 em of glyphs, so its
+// text is sized for 17.4 em across the page and every page reads at the same size; some V4 page
+// fonts are not fitted yet and run up to 22 em, so lines wider than a typical full line are shrunk
+// to it and keep the page's word spacing; lines with less text (sura endings, the opening pages)
+// are centered, not justified.
 private const val MIN_ROW_EM = 1.75f
 private const val SCROLL_ROW_EM = 1.95f
 /** the printed page's line spacing (53.8 px rows for 30.2 px text in the V2 print) */
@@ -210,7 +205,11 @@ fun MushafPageView(
   /** when set, every touch on the page goes here instead of [onTap] and [onAyahLongPress] */
   onGesture: ((MushafGesture, Offset) -> Unit)? = null,
   /** false when the host shows the sura, juz and page number itself (a page frame around it) */
-  showLabels: Boolean = true
+  showLabels: Boolean = true,
+  /** how the edition's lines are sized and justified */
+  lineMetrics: MushafLineMetrics = MushafLineMetrics.QPC,
+  /** the basmala row's text in [basmalaFont]; null for the Uthmani basmala */
+  basmalaText: String? = null
 ) {
   // each text line's words and position, to find all of a long-pressed ayah's words
   val pageHits = hits ?: remember { MushafPageHits() }
@@ -255,7 +254,7 @@ fun MushafPageView(
       val window = LocalWindowInfo.current.containerSize
       val widthPx = sane(with(density) { maxWidth.toPx() }, window.width)
       val heightPx = sane(with(density) { maxHeight.toPx() }, window.height)
-      val sizing = PageSizing(widthPx, heightPx, showLabels)
+      val sizing = PageSizing(widthPx, heightPx, showLabels, lineMetrics.lineEm)
       val labelFontPx = sizing.labelFont
       val labelRowPx = sizing.labelRow
       val fontPx = sizing.font
@@ -308,6 +307,7 @@ fun MushafPageView(
               glyphFilter = style.glyphFilter,
               markerFont = style.headerFont, // plain digits: the Uthmani face draws its own ayah ornament around them
               centered = page.isOpening,
+              lineMetrics = lineMetrics,
               colorFor = { key ->
                 when (key) {
                   selectedAyah -> style.selection
@@ -326,7 +326,7 @@ fun MushafPageView(
               rowHeight = rowHeight,
               modifier = rowModifier.tapToToggle(onTap, handledAbove)
             )
-            MushafLine.Basmala -> Basmala(basmalaFont, fontPx, rowModifier.tapToToggle(onTap, handledAbove), style.ink)
+            MushafLine.Basmala -> Basmala(basmalaFont, fontPx, rowModifier.tapToToggle(onTap, handledAbove), style.ink, basmalaText ?: BASMALA)
             MushafLine.Blank -> Box(rowModifier.tapToToggle(onTap, handledAbove))
           }
         }
@@ -346,8 +346,8 @@ private val PAGE_PADDING_VERTICAL = 4.dp
  * How a page is sized in a text area of [width] by [height] (any one unit): from the width, and in
  * portrait no larger than lets the 15 rows fit at the print's line spacing.
  */
-private class PageSizing(width: Float, height: Float, labels: Boolean = true) {
-  private val widthFont = width / LINE_EM
+private class PageSizing(width: Float, height: Float, labels: Boolean = true, private val lineEm: Float = MushafLineMetrics.QPC.lineEm) {
+  private val widthFont = width / lineEm
   val labelFont = widthFont * LABEL_EM
   val labelRow = if (labels) labelFont * LABEL_ROW_EM else 0f
   private val textHeight = (height - 2 * labelRow).coerceAtLeast(1f)
@@ -360,7 +360,7 @@ private class PageSizing(width: Float, height: Float, labels: Boolean = true) {
   /** landscape and short screens scroll instead of squeezing the lines together */
   val scrolls = fitRow < font * MIN_ROW_EM
   val row = if (scrolls) font * SCROLL_ROW_EM else fitRow
-  val columnWidth = minOf(width, font * LINE_EM)
+  val columnWidth = minOf(width, font * lineEm)
   /** the text area's height that shows the whole page without scrolling */
   val fullHeight = if (scrolls) 2 * labelRow + MUSHAF_LINES_PER_PAGE * row else height
 }
@@ -370,11 +370,17 @@ private class PageSizing(width: Float, height: Float, labels: Boolean = true) {
  * inside: [height] where the page fits it (portrait), more where it would scroll (landscape). For
  * a host that lays pages out one under the other.
  */
-fun mushafPageFullHeight(width: Dp, height: Dp, showLabels: Boolean = true): Dp {
+fun mushafPageFullHeight(
+  width: Dp,
+  height: Dp,
+  showLabels: Boolean = true,
+  lineMetrics: MushafLineMetrics = MushafLineMetrics.QPC
+): Dp {
   val sizing = PageSizing(
     (width - PAGE_PADDING_HORIZONTAL * 2).value,
     (height - PAGE_PADDING_VERTICAL * 2).value,
-    showLabels
+    showLabels,
+    lineMetrics.lineEm
   )
   return sizing.fullHeight.dp + PAGE_PADDING_VERTICAL * 2
 }
@@ -493,6 +499,7 @@ private fun PageLine(
   markerFont: FontFamily,
   glyphFilter: ColorFilter?,
   centered: Boolean,
+  lineMetrics: MushafLineMetrics,
   colorFor: (Int) -> Color?,
   onTap: () -> Unit,
   onLongPress: (Int) -> Unit,
@@ -555,9 +562,15 @@ private fun PageLine(
     val gaps = placeables.size - 1
     val wordSpace = textStyle.fontSize.toPx() * 0.25f
     val natural = placeables.sumOf { it.width }
-    val scale = minOf(1f, TYPICAL_LINE_EM * textStyle.fontSize.toPx() / natural)
+    val fontPx = textStyle.fontSize.toPx()
+    val widest = if (lineMetrics.minGapEm > 0f) {
+      width - gaps.coerceAtLeast(0) * lineMetrics.minGapEm * fontPx
+    } else {
+      lineMetrics.typicalLineEm * fontPx
+    }
+    val scale = minOf(1f, widest / natural)
     val total = natural * scale
-    val justify = !centered && gaps > 0 && total >= width * JUSTIFY_THRESHOLD
+    val justify = !centered && gaps > 0 && total >= width * lineMetrics.justifyThreshold
     val gap = if (justify) (width - total) / gaps else wordSpace
     val used = total + gap * gaps
     placed.lefts = FloatArray(placeables.size)
@@ -724,11 +737,11 @@ internal fun DrawScope.drawAyahMarker(
 private fun ayahNumber(key: Int): Int = com.quran.mobile.feature.mushaf.data.ayahKeyAyah(key)
 
 @Composable
-internal fun Basmala(font: FontFamily, fontPx: Float, modifier: Modifier, ink: Color = MushafInk) {
+internal fun Basmala(font: FontFamily, fontPx: Float, modifier: Modifier, ink: Color = MushafInk, text: String = BASMALA) {
   val fontSize = with(LocalDensity.current) { (fontPx * 0.95f).toSp() }
   Box(modifier, contentAlignment = Alignment.Center) {
     Text(
-      text = BASMALA,
+      text = text,
       fontFamily = font,
       fontSize = fontSize,
       color = ink,

@@ -52,6 +52,7 @@ import androidx.viewpager.widget.ViewPager.OnPageChangeListener
 import androidx.viewpager.widget.ViewPager.SimpleOnPageChangeListener
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
+import com.quran.data.page.provider.indopak.IndoPakPageProvider
 import com.quran.data.page.provider.madani.MadaniV2PageProvider
 import com.quran.data.core.QuranInfo
 import com.quran.data.dao.BookmarksDao
@@ -2400,7 +2401,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     val group = 1
     menu.add(group, MENU_MODE_MUSHAF, 0, R.string.tasnim_reader_mushaf)
       .setChecked(!showingTranslation && mode == ReaderMode.MUSHAF)
-    if (hasTextPages()) {
+    if (hasTajweedPages()) {
       menu.add(group, MENU_MODE_TAJWEED, 1, R.string.tasnim_reader_tajweed)
         .setChecked(!showingTranslation && mode == ReaderMode.TAJWEED)
     }
@@ -2438,17 +2439,21 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     setPagesMode(tajweed)
   }
 
-  private fun hasTextPages() = quranSettings.pageType == MadaniV2PageProvider.PAGE_TYPE
+  private fun hasTextPages() = quranSettings.pageType == MadaniV2PageProvider.PAGE_TYPE ||
+    quranSettings.pageType == IndoPakPageProvider.PAGE_TYPE
+
+  /** Only the Madinah text pages have a tajweed drawing (the IndoPak trial has none). */
+  private fun hasTajweedPages() = quranSettings.pageType == MadaniV2PageProvider.PAGE_TYPE
 
   /** What is on screen: the cards, or the pages plain or in tajweed. */
   private fun currentMode(): ReaderMode = if (ayahCards.isShowing) ReaderMode.PERSIAN else pagesMode()
 
   /** How the pages are drawn (plain or tajweed). */
   private fun pagesMode(): ReaderMode =
-    if (hasTextPages() && TextMushaf.isTajweed(this)) ReaderMode.TAJWEED else ReaderMode.MUSHAF
+    if (hasTajweedPages() && TextMushaf.isTajweed(this)) ReaderMode.TAJWEED else ReaderMode.MUSHAF
 
   private fun setPagesMode(tajweed: Boolean) {
-    if (hasTextPages()) TextMushaf.setTajweed(this, tajweed)
+    if (hasTajweedPages()) TextMushaf.setTajweed(this, tajweed)
   }
 
   /** The ayah cards, at the selected ayah or the first ayah on the page, under the reader's bars. */
@@ -2501,6 +2506,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
 
   private fun showScrollPages() {
     updateScrollPagesSettings()
+    scrollPages.state.lastPage = quranInfo.numberOfPages
     scrollPages.onSelection(selectionStart)
     scrollPages.show(currentPage)
   }
