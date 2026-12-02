@@ -43,7 +43,7 @@ landscape, night mode.
 
 ## Left before it could be merged
 
-1. Word-level line breaks: a review pass like the Madinah one (`layout-corrections.mjs`), about
+1. Word-level line breaks: done (2026-12-03). Every printed page was read by eye and its line ends recorded in `tools/mushaf/indopak/moves.txt` (2,558 corrections on 606 pages); `moves-base.json` guards them against a changed automatic split.
    one line in three. A check tool can find them from the print's images.
 2. The basmala rows of the pages are drawn in the IndoPak font; the ayah cards still draw theirs in the Madinah basmala font.
 3. Juz headers where a juz starts mid-page are not checked against the print (pages 62, 121, 201, 261, 381, 402, 442; the generator lists them).

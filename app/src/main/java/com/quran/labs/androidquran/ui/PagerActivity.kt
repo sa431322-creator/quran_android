@@ -53,6 +53,8 @@ import androidx.viewpager.widget.ViewPager.SimpleOnPageChangeListener
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
 import com.quran.data.page.provider.indopak.IndoPakPageProvider
+import com.quran.labs.androidquran.pages.data.indopak.IndoPakDataSource
+import com.quran.labs.androidquran.pages.data.madaniv2.MadaniV2DataSource
 import com.quran.data.page.provider.madani.MadaniV2PageProvider
 import com.quran.data.core.QuranInfo
 import com.quran.data.dao.BookmarksDao
@@ -2410,8 +2412,20 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     menu.add(group, MENU_MODE_TRANSLATIONS, 3, R.string.tasnim_reader_translations)
       .setChecked(showingTranslation)
     menu.setGroupCheckable(group, true, true)
+    // the other printed mushaf, in its own group (a switch, not a reading mode)
+    val onIndoPak = quranSettings.pageType == IndoPakPageProvider.PAGE_TYPE
+    menu.add(
+      2, MENU_SWITCH_MUSHAF, 4,
+      if (onIndoPak) R.string.tasnim_reader_madinah_mushaf else R.string.tasnim_reader_indopak_mushaf
+    )
     popup.setOnMenuItemClickListener { item ->
       when (item.itemId) {
+        MENU_SWITCH_MUSHAF -> if (onIndoPak) {
+          switchMushaf(TextMushaf.madinahPageType(this))
+        } else {
+          TextMushaf.rememberMadinahPageType(this, quranSettings.pageType)
+          switchMushaf(IndoPakPageProvider.PAGE_TYPE)
+        }
         MENU_MODE_MUSHAF -> showPages(tajweed = false)
         MENU_MODE_TAJWEED -> showPages(tajweed = true)
         MENU_MODE_PERSIAN -> {
@@ -2427,6 +2441,27 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       true
     }
     popup.show()
+  }
+
+  /**
+   * Opens [pageType]'s pages at the ayah the reader is on (the selected ayah, or the page's first):
+   * the two prints number their pages differently, so the page is found again by ayah. The page
+   * type is read when the app's screens are built, so the reader starts again over a fresh home.
+   */
+  private fun switchMushaf(pageType: String) {
+    // the scrolling layer may be ahead of the pager underneath it
+    val readerPage = if (scrollPages.isShowing) scrollPages.state.currentPage else currentPage
+    val start = selectionStart ?: quranInfo.getPageBounds(readerPage).let { SuraAyah(it[0], it[1]) }
+    val target = QuranInfo(
+      if (pageType == IndoPakPageProvider.PAGE_TYPE) IndoPakDataSource() else MadaniV2DataSource()
+    )
+    val page = target.getPageFromSuraAyah(start.sura, start.ayah)
+    quranSettings.pageType = pageType
+    val home = Intent(this, TasnimLaunchActivity::class.java)
+      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+    val reader = Intent(this, PagerActivity::class.java).putExtra("page", page)
+    startActivities(arrayOf(home, reader))
+    finish()
   }
 
   /** The reader's own pages, plain or in tajweed colors. */
@@ -2753,6 +2788,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     private const val MENU_MODE_TAJWEED = 2
     private const val MENU_MODE_PERSIAN = 3
     private const val MENU_MODE_TRANSLATIONS = 4
+    private const val MENU_SWITCH_MUSHAF = 5
     private val TEXT_SIZE_PREFERENCES = setOf(
       Constants.PREF_AYAH_TEXT_SIZE,
       Constants.PREF_TRANSLATION_TEXT_SIZE

@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import com.quran.data.page.provider.indopak.IndoPakPageProvider
+import com.quran.data.page.provider.madani.MadaniV2PageProvider
 import com.quran.labs.androidquran.BuildConfig
 import com.quran.labs.androidquran.util.QuranSettings
 import com.quran.mobile.feature.mushaf.data.MushafEdition
@@ -21,6 +22,7 @@ import com.quran.mobile.feature.mushaf.data.MushafRepository
 object TextMushaf {
   private const val PREFERENCES = "text_mushaf"
   private const val KEY_TAJWEED = "tajweed"
+  private const val KEY_MADINAH_PAGE_TYPE = "madinah_page_type"
 
   private val repositories = mutableMapOf<MushafEdition, MushafRepository>()
   private var loaded = false
@@ -54,6 +56,16 @@ object TextMushaf {
       MushafRepository(context.applicationContext, BuildConfig.TASNIM_API_BASE_URL, edition)
     }
   }
+
+  /** The Madinah page type (text or images) the reader left for the IndoPak pages. */
+  fun rememberMadinahPageType(context: Context, pageType: String?) {
+    if (pageType == null || pageType == IndoPakPageProvider.PAGE_TYPE) return
+    preferences(context).edit { putString(KEY_MADINAH_PAGE_TYPE, pageType) }
+  }
+
+  /** The Madinah page type to go back to from the IndoPak pages (the text pages at first). */
+  fun madinahPageType(context: Context): String =
+    preferences(context).getString(KEY_MADINAH_PAGE_TYPE, null) ?: MadaniV2PageProvider.PAGE_TYPE
 
   private fun load(context: Context) {
     if (loaded) return

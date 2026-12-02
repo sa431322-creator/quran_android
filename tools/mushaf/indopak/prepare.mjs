@@ -5,6 +5,8 @@
 //   ayahinfo.db       the line boxes of the printed IndoPak pages (SHL Info Systems, used by
 //                     quran.com's Naskh app): which ayahs each printed line holds, and where
 //   words.txt         every distinct word, for WordWidths.java
+//   print/<N>.png     the printed pages (the same Naskh app's 1280 px images, black ink on
+//                     transparent), N = our page; used to check where each line breaks
 // Files already there are kept, so a second run only fills gaps.
 //
 //   node tools/mushaf/indopak/prepare.mjs
@@ -51,7 +53,21 @@ if (!existsSync(join(cache, 'ayahinfo.db'))) {
   execFileSync('mv', [join(cache, 'ayahinfo_1280.db'), join(cache, 'ayahinfo.db')]);
 }
 
+const PRINT_URL = (p) => `https://files.quran.app/hafs/naskh/width_1280/page${String(p + 1).padStart(3, '0')}.png`;
+mkdirSync(join(cache, 'print'), { recursive: true });
+
 const pages = Array.from({ length: PAGES }, (_, i) => i + 1);
+let printed = 0;
+for (let i = 0; i < pages.length; i += 8) {
+  await Promise.all(pages.slice(i, i + 8).map(async (p) => {
+    const file = join(cache, 'print', `${p}.png`);
+    if (existsSync(file) && statSync(file).size > 1000) return;
+    writeFileSync(file, await fetchBytes(PRINT_URL(p)));
+    printed++;
+  }));
+}
+console.log(`printed pages ready (${printed} downloaded now)`);
+
 let fetched = 0;
 for (let i = 0; i < pages.length; i += 6) {
   await Promise.all(pages.slice(i, i + 6).map(async (p) => {

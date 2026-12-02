@@ -10,7 +10,9 @@
 // and how wide each ayah's part is. An ayah on one line goes there whole; an ayah spread over
 // several lines is split between them where the font's word widths come closest to the print's
 // part widths. The split can be one word off where the print's calligraphy is wider or narrower
-// than the font (see the report).
+// than the font. Those line ends were then read off every printed page by eye and recorded in
+// moves.txt ("page: line+n line-n"): line L ends n words later (+n, taking the next line's first
+// words) or earlier (-n, giving its last words to the next line). They are applied last.
 //
 //   node tools/mushaf/indopak/prepare.mjs
 //   java tools/mushaf/indopak/WordWidths.java
@@ -21,6 +23,49 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
+
+/** page -> [[line, words to move]], from moves.txt */
+const MOVES = new Map(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'moves.txt'), 'utf8')
+  .split(/\r?\n/).filter((l) => l.trim()).map((l) => {
+    const [page, rest] = l.split(':');
+    const moves = rest.trim() === '-' ? [] : rest.trim().split(/\s+/).map((m) => {
+      const [, line, n] = m.match(/^(\d+)([+-]\d+)$/);
+      return [Number(line), Number(n)];
+    });
+    return [Number(page), moves];
+  }));
+
+/**
+ * The moves are relative to the automatic split, so they hold only for the split they were read
+ * against: moves-base.json keeps each reviewed page's line ends (the last word's location) as they
+ * were then. A different split (new font, new widths) stops the run instead of moving wrong words.
+ * `--write-base` records the current split (only after the moves are read again for it).
+ */
+const BASE_FILE = join(dirname(fileURLToPath(import.meta.url)), 'moves-base.json');
+const WRITE_BASE = process.argv.includes('--write-base');
+const base = WRITE_BASE ? {} : JSON.parse(readFileSync(BASE_FILE, 'utf8'));
+function checkBase(p, lines) {
+  if (!MOVES.has(p)) return;
+  const ends = [...lines.keys()].sort((a, b) => a - b).map((l) => { const w = lines.get(l).at(-1); return `${w.key} ${w.text}`; });
+  if (WRITE_BASE) base[p] = ends;
+  else if (JSON.stringify(base[p]) !== JSON.stringify(ends)) {
+    throw new Error(`page ${p}: the automatic split changed since moves.txt was read; review the page again`);
+  }
+}
+
+/** Moves each listed line end of [lines] (line -> words) by its count of words. */
+function applyMoves(p, lines, moves) {
+  const ls = [...lines.keys()].sort((a, b) => a - b);
+  for (const [line, n] of moves) {
+    const next = ls[ls.indexOf(line) + 1];
+    if (!lines.has(line) || next === undefined) throw new Error(`page ${p}: no line ${line} to move`);
+    const a = lines.get(line);
+    const b = lines.get(next);
+    if (n > 0) a.push(...b.splice(0, n));
+    else b.unshift(...a.splice(a.length + n, -n));
+    if (!a.length || !b.length) throw new Error(`page ${p}: line ${line}${n > 0 ? '+' : ''}${n} empties a line`);
+  }
+}
 const root = join(here, '..', '..', '..');
 const cache = join(here, '.cache');
 const PAGES = 610;
@@ -88,7 +133,7 @@ function rebuild(byAyah, printed) {
 }
 
 const ayahOf = (w) => w.key.split(':').map(Number);
-const report = { rebuilt: 0, kept: [], failed: [], changedLines: 0 };
+const report = { rebuilt: 0, kept: [], failed: [], changedLines: 0, moved: 0 };
 const pages = [];
 for (let p = 1; p <= PAGES; p++) {
   const words = JSON.parse(readFileSync(join(cache, 'api', `p${p}.json`), 'utf8'));
@@ -133,12 +178,18 @@ for (let p = 1; p <= PAGES; p++) {
   if (rebuilt) {
     lines = rebuilt;
     report.rebuilt++;
+    checkBase(p, lines);
+    applyMoves(p, lines, MOVES.get(p) || []);
+    report.moved += (MOVES.get(p) || []).length;
     for (const [l, ws] of lines) {
       const before = (qulLines.get(l) || []).map((w) => w.text).join(' ');
       if (before !== ws.map((w) => w.text).join(' ')) report.changedLines++;
     }
   } else if (!OPENING.has(p) && !same) {
     report.kept.push(p);
+  }
+  if (!rebuilt && MOVES.get(p)?.length) {
+    throw new Error(`page ${p} is no longer rebuilt from the print, so its moves.txt entries cannot apply`);
   }
 
   if (OPENING.has(p)) {
@@ -183,7 +234,9 @@ writeFileSync(OUT, JSON.stringify({
     'lines rebuilt from the printed IndoPak pages (SHL Info Systems ayahinfo)',
   pages,
 }));
+if (WRITE_BASE) writeFileSync(BASE_FILE, JSON.stringify(base));
 console.log(`wrote ${OUT}`);
 console.log(`pages rebuilt from the print: ${report.rebuilt}; lines that differ from QUL: ${report.changedLines}`);
+console.log(`line ends moved by moves.txt: ${report.moved}; pages reviewed: ${MOVES.size}`);
 console.log(`pages kept as QUL has them (ayahs differ from the print): ${report.kept.join(', ') || 'none'}`);
 console.log(`pages kept as QUL has them (an ayah could not be split): ${report.failed.join(', ') || 'none'}`);
