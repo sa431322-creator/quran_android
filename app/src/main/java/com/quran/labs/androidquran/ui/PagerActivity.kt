@@ -2054,7 +2054,8 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       pageTheme = PageTheme.fromKey(quranSettings.pageTheme),
       showTextSize = showingTranslation || ayahCards.isShowing,
       ayahTextSize = quranSettings.ayahTextSize,
-      translationTextSize = quranSettings.translationTextSize
+      translationTextSize = quranSettings.translationTextSize,
+      isIndoPak = quranSettings.pageType == IndoPakPageProvider.PAGE_TYPE
     )
     val actions = object : MushafMenuActions {
       override fun onScrollReading(scroll: Boolean) {
@@ -2062,6 +2063,8 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
         syncScrollReading()
         supportInvalidateOptionsMenu()
       }
+
+      override fun onMushafEdition(indoPak: Boolean) = switchEdition(indoPak)
 
       override fun onReadingMode() = showReaderModeMenu()
       override fun onTranslations() = startTranslationManager()
@@ -2412,20 +2415,8 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     menu.add(group, MENU_MODE_TRANSLATIONS, 3, R.string.tasnim_reader_translations)
       .setChecked(showingTranslation)
     menu.setGroupCheckable(group, true, true)
-    // the other printed mushaf, in its own group (a switch, not a reading mode)
-    val onIndoPak = quranSettings.pageType == IndoPakPageProvider.PAGE_TYPE
-    menu.add(
-      2, MENU_SWITCH_MUSHAF, 4,
-      if (onIndoPak) R.string.tasnim_reader_madinah_mushaf else R.string.tasnim_reader_indopak_mushaf
-    )
     popup.setOnMenuItemClickListener { item ->
       when (item.itemId) {
-        MENU_SWITCH_MUSHAF -> if (onIndoPak) {
-          switchMushaf(TextMushaf.madinahPageType(this))
-        } else {
-          TextMushaf.rememberMadinahPageType(this, quranSettings.pageType)
-          switchMushaf(IndoPakPageProvider.PAGE_TYPE)
-        }
         MENU_MODE_MUSHAF -> showPages(tajweed = false)
         MENU_MODE_TAJWEED -> showPages(tajweed = true)
         MENU_MODE_PERSIAN -> {
@@ -2441,6 +2432,21 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       true
     }
     popup.show()
+  }
+
+  /**
+   * The mushaf menu's «مصحف مدینه / مصحف هندی» switch: back to the Madinah page type the reader
+   * left (text or images), or on to the IndoPak pages.
+   */
+  private fun switchEdition(indoPak: Boolean) {
+    val onIndoPak = quranSettings.pageType == IndoPakPageProvider.PAGE_TYPE
+    if (indoPak == onIndoPak) return
+    if (indoPak) {
+      TextMushaf.rememberMadinahPageType(this, quranSettings.pageType)
+      switchMushaf(IndoPakPageProvider.PAGE_TYPE)
+    } else {
+      switchMushaf(TextMushaf.madinahPageType(this))
+    }
   }
 
   /**
@@ -2788,7 +2794,6 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     private const val MENU_MODE_TAJWEED = 2
     private const val MENU_MODE_PERSIAN = 3
     private const val MENU_MODE_TRANSLATIONS = 4
-    private const val MENU_SWITCH_MUSHAF = 5
     private val TEXT_SIZE_PREFERENCES = setOf(
       Constants.PREF_AYAH_TEXT_SIZE,
       Constants.PREF_TRANSLATION_TEXT_SIZE

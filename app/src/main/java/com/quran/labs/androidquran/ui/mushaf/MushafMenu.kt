@@ -99,12 +99,15 @@ data class MushafMenuState(
   val showTextSize: Boolean = true,
   /** «اندازهٔ متن آیه» and «اندازه قلم ترجمه» (sp) */
   val ayahTextSize: Int = 15,
-  val translationTextSize: Int = 15
+  val translationTextSize: Int = 15,
+  /** which printed mushaf the pages are: the Madinah one or the IndoPak one */
+  val isIndoPak: Boolean = false
 )
 
 /** What the mushaf menu asks of the reader. */
 interface MushafMenuActions {
   fun onScrollReading(scroll: Boolean)
+  fun onMushafEdition(indoPak: Boolean)
   fun onReadingMode()
   fun onTranslations()
   fun onAutoScroll()
@@ -212,12 +215,21 @@ private fun MushafMenu(state: MushafMenuState, actions: MushafMenuActions, onDis
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = 16.dp)
             ) {
+              SectionTitle(stringResource(R.string.tasnim_menu_display_mode), colors)
               if (state.canScrollPages) {
-                SectionTitle(stringResource(R.string.tasnim_menu_display_mode), colors)
-                DisplayModeToggle(state.isScrollReading, colors) { scroll ->
-                  close { actions.onScrollReading(scroll) }
-                }
+                PillToggle(
+                  stringResource(R.string.tasnim_menu_mode_vertical),
+                  stringResource(R.string.tasnim_menu_mode_horizontal),
+                  firstSelected = state.isScrollReading,
+                  colors = colors
+                ) { scroll -> close { actions.onScrollReading(scroll) } }
               }
+              PillToggle(
+                stringResource(R.string.tasnim_reader_madinah_mushaf),
+                stringResource(R.string.tasnim_reader_indopak_mushaf),
+                firstSelected = !state.isIndoPak,
+                colors = colors
+              ) { madinah -> close { actions.onMushafEdition(indoPak = !madinah) } }
               SectionTitle(stringResource(R.string.tasnim_menu_section_reading), colors)
               MenuRow(painterResource(R.drawable.ic_tasnim_mushaf), stringResource(R.string.tasnim_menu_reading_mode), colors) {
                 close { actions.onReadingMode() }
@@ -354,9 +366,18 @@ private fun MenuRow(
   }
 }
 
-/** Vertical (one page under the other) or horizontal (turned pages), as two halves of a pill. */
+/**
+ * Two choices as the halves of a pill: vertical or horizontal pages, the Madinah or the IndoPak
+ * mushaf. [onChange] gets true for [first]; it is called only when the choice changes.
+ */
 @Composable
-private fun DisplayModeToggle(isScroll: Boolean, colors: MenuColors, onChange: (Boolean) -> Unit) {
+private fun PillToggle(
+  first: String,
+  second: String,
+  firstSelected: Boolean,
+  colors: MenuColors,
+  onChange: (Boolean) -> Unit
+) {
   Row(
     Modifier
       .fillMaxWidth()
@@ -365,11 +386,11 @@ private fun DisplayModeToggle(isScroll: Boolean, colors: MenuColors, onChange: (
       .clip(RoundedCornerShape(24.dp))
       .border(1.5.dp, colors.accent, RoundedCornerShape(24.dp))
   ) {
-    ModeHalf(stringResource(R.string.tasnim_menu_mode_vertical), isScroll, colors, Modifier.weight(1f)) {
-      if (!isScroll) onChange(true)
+    ModeHalf(first, firstSelected, colors, Modifier.weight(1f)) {
+      if (!firstSelected) onChange(true)
     }
-    ModeHalf(stringResource(R.string.tasnim_menu_mode_horizontal), !isScroll, colors, Modifier.weight(1f)) {
-      if (isScroll) onChange(false)
+    ModeHalf(second, !firstSelected, colors, Modifier.weight(1f)) {
+      if (firstSelected) onChange(false)
     }
   }
 }
