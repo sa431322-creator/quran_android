@@ -54,6 +54,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -102,6 +103,7 @@ class ShareComposerActivity : ComponentActivity() {
   @Inject lateinit var audioUtils: AudioUtils
   @Inject lateinit var currentQariManager: CurrentQariManager
   @Inject lateinit var shareAnalytics: ShareAnalytics
+  @Inject lateinit var backgroundsRepository: ShareBackgroundsRepository
 
   private lateinit var renderer: ShareCardRenderer
   private val prefs by lazy { getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
@@ -119,6 +121,9 @@ class ShareComposerActivity : ComponentActivity() {
   private var qari by mutableStateOf<QariItem?>(null)
   private var progress by mutableStateOf<ExportProgress?>(null)
   private var errorMessage by mutableStateOf<String?>(null)
+  /** bumped when the control panel's backgrounds change, so the picker redraws its swatches */
+  private var backgroundsVersion by mutableStateOf(0)
+  private var remoteBackgrounds: List<RemoteShareBackground> = emptyList()
 
   private var exportJob: Job? = null
   private var loadJob: Job? = null
@@ -143,6 +148,8 @@ class ShareComposerActivity : ComponentActivity() {
     start = SuraAyah(intent.getIntExtra(EXTRA_START_SURA, 1), intent.getIntExtra(EXTRA_START_AYAH, 1))
     end = SuraAyah(intent.getIntExtra(EXTRA_END_SURA, start.sura), intent.getIntExtra(EXTRA_END_AYAH, start.ayah))
     val audioFirst = intent.getBooleanExtra(EXTRA_AUDIO, false)
+    remoteBackgrounds = backgroundsRepository.cached()
+    ShareBackgrounds.setRemote(remoteBackgrounds)
     options = loadOptions().copy(tafsirKey = TafsirSource.Persian.key)
     wholePage = prefs.getBoolean(KEY_WHOLE_PAGE, false)
     // the ayah menu's recitation entry opens on video; otherwise the last mode used
@@ -152,6 +159,12 @@ class ShareComposerActivity : ComponentActivity() {
       ShareMode.entries.getOrNull(prefs.getInt(KEY_MODE, 0)) ?: ShareMode.IMAGE
     }
     reloadContent()
+    lifecycleScope.launch {
+      val fresh = backgroundsRepository.refresh()
+      // an export renders by background index: let it finish on the list it started with
+      while (exportJob?.isActive == true) exportJob?.join()
+      applyRemoteBackgrounds(fresh)
+    }
     lifecycleScope.launch(Dispatchers.IO) {
       clipBuilder.trimCache()
       val list = audioUtils.getQariList(this@ShareComposerActivity)
@@ -170,6 +183,21 @@ class ShareComposerActivity : ComponentActivity() {
     }
   }
 
+
+  /** New panel backgrounds from the server; the chosen one stays chosen if it is still there. */
+  private fun applyRemoteBackgrounds(fresh: List<RemoteShareBackground>) {
+    if (fresh == remoteBackgrounds) return
+    remoteBackgrounds = fresh
+    val chosenId = ShareBackgrounds.remoteId(options.background)
+    ShareBackgrounds.setRemote(fresh)
+    val index = when {
+      chosenId != null -> ShareBackgrounds.indexOfRemote(chosenId) ?: 0
+      else -> options.background
+    }
+    backgroundsVersion++
+    // the preview redraws when the index moves (the chosen panel background moved or was deleted)
+    updateOptions(options.copy(background = index))
+  }
 
   private fun range(): Pair<SuraAyah, SuraAyah> =
     if (wholePage) loader.pageRange(start) else start to end
@@ -451,7 +479,12 @@ class ShareComposerActivity : ComponentActivity() {
 
   @Composable
   private fun BackgroundPicker() {
-    val thumbnails = remember { (0 until ShareBackgrounds.COUNT).map { renderer.thumbnail(it, 160) } }
+    // decoded off the main thread: the panel can add any number of photos
+    val thumbnails by produceState(emptyList<Bitmap>(), backgroundsVersion) {
+      value = withContext(Dispatchers.Default) {
+        (0 until ShareBackgrounds.COUNT).map { renderer.thumbnail(it, 160) }
+      }
+    }
     Row(
       horizontalArrangement = Arrangement.spacedBy(10.dp),
       modifier = Modifier.horizontalScroll(rememberScrollState())
@@ -749,7 +782,7 @@ class ShareComposerActivity : ComponentActivity() {
     return ShareCardOptions(
       aspect = runCatching { ShareAspect.valueOf(prefs.getString(KEY_ASPECT, null) ?: "") }
         .getOrDefault(defaults.aspect),
-      background = prefs.getInt(KEY_BACKGROUND, defaults.background).mod(ShareBackgrounds.COUNT),
+      background = savedBackground(defaults.background),
       showSuraName = prefs.getBoolean(KEY_SURA, defaults.showSuraName),
       showAyahNumbers = prefs.getBoolean(KEY_AYAH_NUMBERS, defaults.showAyahNumbers),
       showPage = prefs.getBoolean(KEY_PAGE, defaults.showPage),
@@ -761,10 +794,23 @@ class ShareComposerActivity : ComponentActivity() {
     )
   }
 
+  /**
+   * A panel background is saved by its server id (its place in the list can change); one that was
+   * deleted since falls back to the first built-in photo.
+   */
+  private fun savedBackground(default: Int): Int {
+    if (prefs.contains(KEY_BACKGROUND_REMOTE)) {
+      return ShareBackgrounds.indexOfRemote(prefs.getInt(KEY_BACKGROUND_REMOTE, -1)) ?: 0
+    }
+    return prefs.getInt(KEY_BACKGROUND, default).mod(ShareBackgrounds.BUILT_IN)
+  }
+
   private fun saveOptions(options: ShareCardOptions) {
     prefs.edit {
       putString(KEY_ASPECT, options.aspect.name)
-      putInt(KEY_BACKGROUND, options.background)
+      val remoteId = ShareBackgrounds.remoteId(options.background)
+      putInt(KEY_BACKGROUND, if (remoteId == null) options.background else 0)
+      if (remoteId == null) remove(KEY_BACKGROUND_REMOTE) else putInt(KEY_BACKGROUND_REMOTE, remoteId)
       putBoolean(KEY_SURA, options.showSuraName)
       putBoolean(KEY_AYAH_NUMBERS, options.showAyahNumbers)
       putBoolean(KEY_PAGE, options.showPage)
@@ -788,6 +834,7 @@ class ShareComposerActivity : ComponentActivity() {
     private const val PREFS = "tasnim_share"
     private const val KEY_ASPECT = "aspect"
     private const val KEY_BACKGROUND = "background"
+    private const val KEY_BACKGROUND_REMOTE = "background_remote_id"
     private const val KEY_SURA = "show_sura"
     private const val KEY_AYAH_NUMBERS = "show_ayah_numbers"
     private const val KEY_PAGE = "show_page"
