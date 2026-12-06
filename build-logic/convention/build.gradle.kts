@@ -1,3 +1,4 @@
+import java.util.Locale
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -57,4 +58,14 @@ gradlePlugin {
       implementationClass = "KotlinLibraryConventionPlugin"
     }
   }
+}
+
+// Tasnim: Moshi's KSP and the qari catalog's KotlinPoet run inside the Gradle daemon and format
+// numbers with its default locale. On a machine set to Arabic they wrote Arabic-Indic digits
+// (`buildString(٣٨)`) and the generated code didn't compile; the build cache then kept serving
+// that broken output. Pin the locale for code generation, and make it part of the KSP cache key
+// so outputs cached under another locale are never reused.
+Locale.setDefault(Locale.US)
+tasks.matching { it.name.startsWith("ksp") }.configureEach {
+  inputs.property("generatedCodeLocale", Locale.getDefault().toLanguageTag())
 }
