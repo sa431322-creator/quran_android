@@ -41,15 +41,19 @@ class ShareCardRenderer(context: Context) {
   private val titleTypeface: Typeface =
     ResourcesCompat.getFont(appContext, R.font.titr_bold) ?: uiMediumTypeface
   /** The last photo background decoded at full size, kept for the frames of a video. */
-  private var photoCache: Pair<Int, Bitmap>? = null
+  private var photoCache: Pair<SharePhoto, Bitmap>? = null
 
   private fun photoBitmap(index: Int, sampleSize: Int = 1): Bitmap? {
     val photo = ShareBackgrounds.photo(index)
-    if (sampleSize == 1) photoCache?.let { (res, bitmap) -> if (res == photo.res) return bitmap }
-    val decoded = BitmapFactory.decodeResource(
-      appContext.resources, photo.res, BitmapFactory.Options().apply { inSampleSize = sampleSize }
-    ) ?: return null
-    if (sampleSize == 1) photoCache = photo.res to decoded
+    if (sampleSize == 1) photoCache?.let { (cached, bitmap) -> if (cached == photo) return bitmap }
+    val opts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+    val decoded = if (photo.file != null) {
+      // a panel background: its file can be gone after a refresh, then the plain tint shows
+      runCatching { BitmapFactory.decodeFile(photo.file.path, opts) }.getOrNull()
+    } else {
+      BitmapFactory.decodeResource(appContext.resources, photo.res, opts)
+    } ?: return null
+    if (sampleSize == 1) photoCache = photo to decoded
     return decoded
   }
 
