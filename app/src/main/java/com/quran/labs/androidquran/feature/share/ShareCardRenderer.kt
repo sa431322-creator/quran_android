@@ -22,7 +22,7 @@ import com.quran.labs.androidquran.R
 import com.quran.labs.androidquran.ui.util.TypefaceManager
 
 /**
- * Draws a share card: background, a gold Quranic frame, the sura name, the ayahs (in the app's
+ * Draws a share card: background photo, the sura name, the ayahs (in the app's
  * Uthmani text font, read only: the mushaf fonts are not changed), an optional tafsir panel, an
  * info line (sura, ayah, page, juz) and the Tasnim logo with the download link.
  *
@@ -121,25 +121,15 @@ class ShareCardRenderer(context: Context) {
       photoBitmap(options.background)
     )
 
-    // the frame: a heavy outer line, a fine inner line and a star on each corner
+    // no frame over the photo; text keeps the margins the frame used to have
     val margin = 44f
     val framePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
       style = Paint.Style.STROKE
       color = palette.frame
-      strokeWidth = 5f
     }
     val outer = RectF(margin, margin, w - margin, h - margin)
-    canvas.drawRect(outer, framePaint)
-    framePaint.strokeWidth = 2f
     val inner = RectF(outer.left + 14f, outer.top + 14f, outer.right - 14f, outer.bottom - 14f)
-    canvas.drawRect(inner, framePaint)
     val starPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.frame }
-    listOf(
-      outer.left to outer.top, outer.right to outer.top,
-      outer.left to outer.bottom, outer.right to outer.bottom
-    ).forEach { (x, y) ->
-      canvas.drawPath(ShareBackgrounds.star(x, y, 26f, 12f), starPaint)
-    }
 
     val contentLeft = inner.left + 44f
     val contentRight = inner.right - 44f
