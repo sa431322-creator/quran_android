@@ -9,7 +9,6 @@ import com.quran.labs.androidquran.R
 import com.quran.labs.androidquran.data.QuranDataProvider
 import com.quran.labs.androidquran.data.QuranDisplayData
 import com.quran.labs.androidquran.database.DatabaseHandler
-import com.quran.labs.androidquran.database.TranslationsDBAdapter
 import com.quran.labs.androidquran.model.translation.ArabicDatabaseUtils
 import com.quran.labs.androidquran.util.QuranFileUtils
 import com.quran.labs.androidquran.util.QuranUtils
@@ -19,7 +18,6 @@ import com.quran.mobile.di.qualifier.ApplicationContext
 import com.quran.mobile.persiantafsir.data.PersianTafsirRepository
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 /** Loads what a share card shows: the ayahs, their tafsir or translation, and the labels. */
@@ -28,20 +26,10 @@ class ShareContentLoader @Inject constructor(
   private val quranInfo: QuranInfo,
   private val quranDisplayData: QuranDisplayData,
   private val persianTafsirRepository: PersianTafsirRepository,
-  private val translationsDBAdapter: TranslationsDBAdapter,
   private val quranFileUtils: QuranFileUtils,
   private val ayahMapper: AyahMapper,
   private val shareUtil: ShareUtil
 ) {
-
-  /** Persian tafsir first, then the translations the reader has downloaded. */
-  suspend fun tafsirSources(): List<TafsirSource> {
-    val translations = runCatching { translationsDBAdapter.getTranslations().first() }
-      .getOrDefault(emptyList())
-      .sortedBy { it.displayOrder }
-      .map { TafsirSource.Translation(it.filename, it.resolveTranslatorName()) }
-    return listOf(TafsirSource.Persian) + translations
-  }
 
   /** The whole mushaf page an ayah is on. */
   fun pageRange(suraAyah: SuraAyah): Pair<SuraAyah, SuraAyah> {
