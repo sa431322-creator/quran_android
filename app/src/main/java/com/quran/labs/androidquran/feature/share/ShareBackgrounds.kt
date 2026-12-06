@@ -9,6 +9,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import androidx.annotation.DrawableRes
 import com.quran.labs.androidquran.R
+import java.io.File
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -26,12 +27,21 @@ data class SharePalette(
   val badge: Int
 )
 
-/** A photo background and whether it is tinted navy or warm gold so the text stays readable. */
-data class SharePhoto(@DrawableRes val res: Int, val gold: Boolean)
+/**
+ * A photo background and whether it is tinted navy or warm gold so the text stays readable: one
+ * built into the app ([res]) or one added in the control panel and downloaded ([file], [remoteId]).
+ */
+data class SharePhoto(
+  @DrawableRes val res: Int = 0,
+  val gold: Boolean,
+  val file: File? = null,
+  val remoteId: Int? = null
+)
 
 /**
  * The card backgrounds: sky and nature photos (Pexels, free to use) under a navy (#0B1426) or warm
  * gold tint that darkens toward the bottom; the text and ornaments on top are in Tasnim gold (#D4AF37).
+ * The built-in photos come first, then those added in the control panel ([setRemote]).
  */
 object ShareBackgrounds {
   private const val NAVY = 0xFF0B1426.toInt()
@@ -60,9 +70,31 @@ object ShareBackgrounds {
     SharePhoto(R.drawable.share_bg_photo_6, gold = true) // green terraces
   )
 
-  val COUNT = PHOTOS.size
+  /** How many photos are built into the app; panel backgrounds start at this index. */
+  val BUILT_IN = PHOTOS.size
 
-  fun photo(index: Int): SharePhoto = PHOTOS[index.mod(COUNT)]
+  @Volatile private var remote: List<SharePhoto> = emptyList()
+
+  /** Built-in photos plus the panel's downloaded ones. */
+  val COUNT: Int get() = BUILT_IN + remote.size
+
+  fun photo(index: Int): SharePhoto {
+    val extra = remote
+    val i = index.mod(BUILT_IN + extra.size)
+    return if (i < BUILT_IN) PHOTOS[i] else extra[i - BUILT_IN]
+  }
+
+  /** Sets the control panel's backgrounds shown after the built-in ones. */
+  fun setRemote(backgrounds: List<RemoteShareBackground>) {
+    remote = backgrounds.map { SharePhoto(gold = it.gold, file = it.file, remoteId = it.id) }
+  }
+
+  /** The panel id of background [index], or null for a built-in photo. */
+  fun remoteId(index: Int): Int? = if (index in BUILT_IN until COUNT) photo(index).remoteId else null
+
+  /** The index of the panel background [id], or null when it is not (or no longer) there. */
+  fun indexOfRemote(id: Int): Int? =
+    remote.indexOfFirst { it.remoteId == id }.takeIf { it >= 0 }?.let { BUILT_IN + it }
 
   fun palette(index: Int): SharePalette {
     val gold = photo(index).gold

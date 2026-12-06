@@ -63,6 +63,32 @@ class ShareCardRendererTest {
   }
 
   @Test
+  fun `panel backgrounds come after the built-in photos and keep their place by id`() {
+    val dir = java.nio.file.Files.createTempDirectory("bg").toFile()
+    try {
+      ShareBackgrounds.setRemote(
+        listOf(
+          RemoteShareBackground(7, java.io.File(dir, "7-0123abcd.webp"), gold = true),
+          RemoteShareBackground(3, java.io.File(dir, "3-89abcdef.webp"), gold = false)
+        )
+      )
+      val first = ShareBackgrounds.BUILT_IN
+      assertThat(ShareBackgrounds.COUNT).isEqualTo(first + 2)
+      assertThat(ShareBackgrounds.remoteId(first + 1)).isEqualTo(3)
+      assertThat(ShareBackgrounds.remoteId(0)).isNull()
+      assertThat(ShareBackgrounds.indexOfRemote(7)).isEqualTo(first)
+      assertThat(ShareBackgrounds.indexOfRemote(99)).isNull()
+      assertThat(ShareBackgrounds.palette(first)).isEqualTo(ShareBackgrounds.palette(8)) // gold
+      // its photo is not on disk: the card still renders, on the plain tint
+      val bitmap = ShareCardRenderer(context).render(content(1, null), ShareCardOptions(background = first))
+      assertThat(bitmap.width).isEqualTo(1080)
+    } finally {
+      ShareBackgrounds.setRemote(emptyList())
+      dir.deleteRecursively()
+    }
+  }
+
+  @Test
   fun `ayah numbers use Arabic-Indic digits and tafsir numbers Persian digits`() {
     assertThat(ShareCardRenderer.arabicDigits(255)).isEqualTo("٢٥٥")
     assertThat(ShareCardRenderer.persianDigits(255)).isEqualTo("۲۵۵")
