@@ -1,15 +1,15 @@
 package com.quran.labs.androidquran.feature.share
 
+import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
+import androidx.annotation.DrawableRes
+import com.quran.labs.androidquran.R
 import kotlin.math.cos
-import kotlin.math.min
 import kotlin.math.sin
 
 /** Colors a card uses on top of its background. */
@@ -18,7 +18,7 @@ data class SharePalette(
   val base: Int,
   /** the drifting light of videos, and how strongly it shows */
   val light: Int,
-  val lightAlpha: Float = 0.55f,
+  val lightAlpha: Float = 0.35f,
   val frame: Int,
   val text: Int,
   val muted: Int,
@@ -26,187 +26,78 @@ data class SharePalette(
   val badge: Int
 )
 
+/** A photo background and whether it is tinted navy or warm gold so the text stays readable. */
+data class SharePhoto(@DrawableRes val res: Int, val gold: Boolean)
+
 /**
- * The five card backgrounds, drawn in code in Tasnim's navy (#0B1426) and gold (#D4AF37) with
- * Islamic patterns, so they stay sharp at any size and need no image files.
+ * The card backgrounds: sky and nature photos (Pexels, free to use) under a navy (#0B1426) or warm
+ * gold tint that darkens toward the bottom, with Tasnim's gold (#D4AF37) frame drawn on top.
  */
 object ShareBackgrounds {
-  const val COUNT = 5
-
   private const val NAVY = 0xFF0B1426.toInt()
-  private const val NAVY_LIGHT = 0xFF1A2C55.toInt()
   private const val GOLD = 0xFFD4AF37.toInt()
-  private const val GOLD_DEEP = 0xFFB08A2E.toInt()
-  private const val CREAM = 0xFFF7EFDD.toInt()
-  private const val CREAM_DEEP = 0xFFEBDDBE.toInt()
-  private const val INK = 0xFF2A2114.toInt()
-  private const val EMERALD = 0xFF0E3B2E.toInt()
-  private const val EMERALD_DARK = 0xFF06231A.toInt()
+  private const val GOLD_SHADOW = 0xFF1C1407.toInt()
 
-  fun palette(index: Int): SharePalette = when (index.mod(COUNT)) {
-    2 -> SharePalette(
-      base = CREAM, light = GOLD, lightAlpha = 0.18f,
-      frame = GOLD_DEEP, text = INK, muted = 0xFF6B5A3A.toInt(),
-      panel = 0x14000000, badge = 0xFFFFFAEE.toInt()
-    )
-    4 -> SharePalette(
-      base = EMERALD_DARK, light = GOLD,
-      frame = GOLD, text = 0xFFFBF6EA.toInt(), muted = 0xFFCBBF9E.toInt(),
-      panel = 0x1FFFFFFF, badge = 0x33000000
-    )
-    else -> SharePalette(
-      base = NAVY, light = GOLD,
-      frame = GOLD, text = 0xFFFBF6EA.toInt(), muted = 0xFFCBBF9E.toInt(),
-      panel = 0x1FFFFFFF, badge = 0x33000000
+  /**
+   * Pexels photo ids, in order: 813269, 1252890, 1624496, 1431822, 531756, 1525041, 1287145,
+   * 1631677, 1032650, 189349, 1323550, 1001435, 847402, 2440061, 247599.
+   */
+  private val PHOTOS = listOf(
+    SharePhoto(R.drawable.share_bg_photo_12, gold = false), // crescent among stars
+    SharePhoto(R.drawable.share_bg_photo_1, gold = false), // milky way
+    SharePhoto(R.drawable.share_bg_photo_15, gold = false), // mountain under stars
+    SharePhoto(R.drawable.share_bg_photo_2, gold = false), // clouds and sun rays
+    SharePhoto(R.drawable.share_bg_photo_14, gold = false), // white clouds
+    SharePhoto(R.drawable.share_bg_photo_3, gold = false), // mountain lake
+    SharePhoto(R.drawable.share_bg_photo_13, gold = false), // snowy peaks and moon
+    SharePhoto(R.drawable.share_bg_photo_7, gold = false), // calm sea
+    SharePhoto(R.drawable.share_bg_photo_8, gold = true), // sunset over the sea
+    SharePhoto(R.drawable.share_bg_photo_9, gold = true), // waves at sunset
+    SharePhoto(R.drawable.share_bg_photo_4, gold = true), // sunset over mountains
+    SharePhoto(R.drawable.share_bg_photo_10, gold = true), // desert dunes
+    SharePhoto(R.drawable.share_bg_photo_11, gold = false), // desert at night
+    SharePhoto(R.drawable.share_bg_photo_5, gold = true), // misty forest
+    SharePhoto(R.drawable.share_bg_photo_6, gold = true) // green terraces
+  )
+
+  val COUNT = PHOTOS.size
+
+  fun photo(index: Int): SharePhoto = PHOTOS[index.mod(COUNT)]
+
+  fun palette(index: Int): SharePalette {
+    val gold = photo(index).gold
+    return SharePalette(
+      base = if (gold) GOLD_SHADOW else NAVY, light = GOLD,
+      frame = GOLD, text = 0xFFFBF6EA.toInt(), muted = 0xFFE3D8BC.toInt(),
+      panel = 0x47000000, badge = if (gold) 0x991C1407.toInt() else 0x990B1426.toInt()
     )
   }
 
-  fun draw(canvas: Canvas, index: Int, width: Int, height: Int) {
+  /** Draws background [index] from its decoded [photoBitmap] (a plain tint until it is ready). */
+  fun draw(canvas: Canvas, index: Int, width: Int, height: Int, photoBitmap: Bitmap?) {
     val w = width.toFloat()
     val h = height.toFloat()
-    when (index.mod(COUNT)) {
-      0 -> starNight(canvas, w, h)
-      1 -> crescent(canvas, w, h)
-      2 -> paper(canvas, w, h)
-      3 -> mihrab(canvas, w, h)
-      else -> emerald(canvas, w, h)
+    val gold = photo(index).gold
+    if (photoBitmap == null) {
+      canvas.drawColor(if (gold) GOLD_SHADOW else NAVY)
+    } else {
+      // crop to fill the card
+      val scale = maxOf(w / photoBitmap.width, h / photoBitmap.height)
+      val bw = photoBitmap.width * scale
+      val bh = photoBitmap.height * scale
+      val dst = RectF((w - bw) / 2, (h - bh) / 2, (w + bw) / 2, (h + bh) / 2)
+      canvas.drawBitmap(photoBitmap, null, dst, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
     }
-  }
-
-  /** Navy with a faint repeating gold eight-pointed star pattern. */
-  private fun starNight(canvas: Canvas, w: Float, h: Float) {
-    canvas.drawColor(NAVY)
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-      style = Paint.Style.STROKE
-      strokeWidth = w / 540f
-      color = withAlpha(GOLD, 26)
+    // darker toward the bottom, where the ayah, tafsir and info line sit
+    val tint = if (gold) {
+      intArrayOf(withAlpha(0xFF281C08.toInt(), 77), withAlpha(0xFF3C2A0A.toInt(), 128), withAlpha(0xFF140E04.toInt(), 235))
+    } else {
+      intArrayOf(withAlpha(NAVY, 115), withAlpha(NAVY, 77), withAlpha(NAVY, 184), withAlpha(NAVY, 242))
     }
-    val step = w / 6f
-    var y = -step / 2
-    var row = 0
-    while (y < h + step) {
-      var x = if (row % 2 == 0) 0f else step / 2
-      while (x < w + step) {
-        canvas.drawPath(star(x, y, step * 0.34f, step * 0.24f), paint)
-        x += step
-      }
-      y += step / 2
-      row++
-    }
-    vignette(canvas, w, h)
-  }
-
-  /** Night-blue gradient with a soft gold glow and a crescent at the top. */
-  private fun crescent(canvas: Canvas, w: Float, h: Float) {
+    val stops = if (gold) floatArrayOf(0f, 0.45f, 1f) else floatArrayOf(0f, 0.3f, 0.6f, 1f)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    paint.shader = LinearGradient(0f, 0f, 0f, h, NAVY_LIGHT, NAVY, Shader.TileMode.CLAMP)
+    paint.shader = LinearGradient(0f, 0f, 0f, h, tint, stops, Shader.TileMode.CLAMP)
     canvas.drawRect(0f, 0f, w, h, paint)
-    paint.shader = RadialGradient(
-      w / 2, h * 0.08f, w * 0.7f,
-      withAlpha(GOLD, 60), withAlpha(GOLD, 0), Shader.TileMode.CLAMP
-    )
-    canvas.drawRect(0f, 0f, w, h, paint)
-    paint.shader = null
-    // small stars
-    paint.color = withAlpha(GOLD, 70)
-    val dots = listOf(0.12f to 0.2f, 0.85f to 0.15f, 0.2f to 0.62f, 0.9f to 0.5f, 0.75f to 0.86f, 0.08f to 0.9f)
-    dots.forEach { (fx, fy) -> canvas.drawPath(star(w * fx, h * fy, w * 0.012f, w * 0.005f), paint) }
-    vignette(canvas, w, h)
-  }
-
-  /** Cream paper with a gold arabesque border, for dark text. */
-  private fun paper(canvas: Canvas, w: Float, h: Float) {
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    paint.shader = RadialGradient(
-      w / 2, h / 2, maxOf(w, h) * 0.75f, CREAM, CREAM_DEEP, Shader.TileMode.CLAMP
-    )
-    canvas.drawRect(0f, 0f, w, h, paint)
-    paint.shader = null
-    paint.style = Paint.Style.STROKE
-    paint.strokeWidth = w / 700f
-    paint.color = withAlpha(GOLD_DEEP, 40)
-    // a band of interlaced circles along the edges
-    val r = w / 30f
-    var x = r
-    while (x < w) {
-      canvas.drawCircle(x, r * 1.2f, r, paint)
-      canvas.drawCircle(x, h - r * 1.2f, r, paint)
-      x += r * 1.4f
-    }
-    var y = r
-    while (y < h) {
-      canvas.drawCircle(r * 1.2f, y, r, paint)
-      canvas.drawCircle(w - r * 1.2f, y, r, paint)
-      y += r * 1.4f
-    }
-  }
-
-  /** Navy with a gold mihrab arch around the text. */
-  private fun mihrab(canvas: Canvas, w: Float, h: Float) {
-    canvas.drawColor(NAVY)
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    paint.shader = RadialGradient(
-      w / 2, h * 0.45f, w * 0.65f, withAlpha(NAVY_LIGHT, 255), NAVY, Shader.TileMode.CLAMP
-    )
-    canvas.drawRect(0f, 0f, w, h, paint)
-    paint.shader = null
-    paint.style = Paint.Style.STROKE
-    paint.color = withAlpha(GOLD, 70)
-    paint.strokeWidth = w / 360f
-    val left = w * 0.1f
-    val right = w * 0.9f
-    val top = h * 0.07f
-    val bottom = h * 0.95f
-    val shoulder = top + (right - left) * 0.42f
-    val arch = Path().apply {
-      moveTo(left, bottom)
-      lineTo(left, shoulder)
-      quadTo(left, top + (shoulder - top) * 0.25f, w / 2, top)
-      quadTo(right, top + (shoulder - top) * 0.25f, right, shoulder)
-      lineTo(right, bottom)
-    }
-    canvas.drawPath(arch, paint)
-    paint.strokeWidth = w / 900f
-    canvas.save()
-    canvas.scale(0.94f, 0.96f, w / 2, bottom)
-    canvas.drawPath(arch, paint)
-    canvas.restore()
-    vignette(canvas, w, h)
-  }
-
-  /** Deep emerald with gold leaf ornaments in the corners. */
-  private fun emerald(canvas: Canvas, w: Float, h: Float) {
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    paint.shader = LinearGradient(0f, 0f, w, h, EMERALD, EMERALD_DARK, Shader.TileMode.CLAMP)
-    canvas.drawRect(0f, 0f, w, h, paint)
-    paint.shader = null
-    paint.style = Paint.Style.STROKE
-    paint.strokeWidth = w / 600f
-    paint.color = withAlpha(GOLD, 60)
-    val size = min(w, h) * 0.3f
-    listOf(0f to 0f, w to 0f, 0f to h, w to h).forEach { (cx, cy) ->
-      for (i in 1..4) {
-        canvas.drawCircle(cx, cy, size * i / 4f, paint)
-      }
-      for (i in 0 until 12) {
-        val angle = Math.toRadians(i * 30.0)
-        canvas.drawLine(
-          cx, cy,
-          cx + (size * cos(angle)).toFloat(), cy + (size * sin(angle)).toFloat(),
-          paint
-        )
-      }
-    }
-    vignette(canvas, w, h)
-  }
-
-  private fun vignette(canvas: Canvas, w: Float, h: Float) {
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    paint.shader = RadialGradient(
-      w / 2, h / 2, maxOf(w, h) * 0.75f,
-      Color.TRANSPARENT, 0x66000000, Shader.TileMode.CLAMP
-    )
-    canvas.drawRect(RectF(0f, 0f, w, h), paint)
   }
 
   /** An eight-pointed star (two squares turned 45° from each other) centred on [cx], [cy]. */

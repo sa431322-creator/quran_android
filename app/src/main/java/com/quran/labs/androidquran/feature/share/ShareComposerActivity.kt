@@ -451,7 +451,10 @@ class ShareComposerActivity : ComponentActivity() {
   @Composable
   private fun BackgroundPicker() {
     val thumbnails = remember { (0 until ShareBackgrounds.COUNT).map { renderer.thumbnail(it, 160) } }
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(
+      horizontalArrangement = Arrangement.spacedBy(10.dp),
+      modifier = Modifier.horizontalScroll(rememberScrollState())
+    ) {
       thumbnails.forEachIndexed { index, thumbnail ->
         val selected = index == options.background
         Image(

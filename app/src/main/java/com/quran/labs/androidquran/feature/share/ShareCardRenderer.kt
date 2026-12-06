@@ -40,6 +40,19 @@ class ShareCardRenderer(context: Context) {
   /** Titr Bold (Sharif FarsiWeb, GPL; license in assets/licenses) for the card's titles */
   private val titleTypeface: Typeface =
     ResourcesCompat.getFont(appContext, R.font.titr_bold) ?: uiMediumTypeface
+  /** The last photo background decoded at full size, kept for the frames of a video. */
+  private var photoCache: Pair<Int, Bitmap>? = null
+
+  private fun photoBitmap(index: Int, sampleSize: Int = 1): Bitmap? {
+    val photo = ShareBackgrounds.photo(index)
+    if (sampleSize == 1) photoCache?.let { (res, bitmap) -> if (res == photo.res) return bitmap }
+    val decoded = BitmapFactory.decodeResource(
+      appContext.resources, photo.res, BitmapFactory.Options().apply { inSampleSize = sampleSize }
+    ) ?: return null
+    if (sampleSize == 1) photoCache = photo.res to decoded
+    return decoded
+  }
+
   private val logo: Bitmap? by lazy {
     BitmapFactory.decodeResource(appContext.resources, R.drawable.tasnim_logo)
   }
@@ -88,18 +101,7 @@ class ShareCardRenderer(context: Context) {
   /** A small swatch of background [index] for the picker. */
   fun thumbnail(index: Int, size: Int): Bitmap {
     val bitmap = createBitmap(size, size)
-    val canvas = Canvas(bitmap)
-    ShareBackgrounds.draw(canvas, index, size, size)
-    val palette = ShareBackgrounds.palette(index)
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-      style = Paint.Style.STROKE
-      strokeWidth = size / 40f
-      color = palette.frame
-    }
-    val inset = size * 0.14f
-    canvas.drawRect(inset, inset, size - inset, size - inset, paint)
-    paint.style = Paint.Style.FILL
-    canvas.drawPath(ShareBackgrounds.star(size / 2f, size / 2f, size * 0.14f, size * 0.07f), paint)
+    ShareBackgrounds.draw(Canvas(bitmap), index, size, size, photoBitmap(index, sampleSize = 8))
     return bitmap
   }
 
@@ -114,7 +116,10 @@ class ShareCardRenderer(context: Context) {
     val w = options.aspect.width.toFloat()
     val h = options.aspect.height.toFloat()
     val palette = ShareBackgrounds.palette(options.background)
-    ShareBackgrounds.draw(canvas, options.background, options.aspect.width, options.aspect.height)
+    ShareBackgrounds.draw(
+      canvas, options.background, options.aspect.width, options.aspect.height,
+      photoBitmap(options.background)
+    )
 
     // the frame: a heavy outer line, a fine inner line and a star on each corner
     val margin = 44f
