@@ -108,7 +108,9 @@ class ShareComposerActivity : ComponentActivity() {
 
   // screen state
   private var options by mutableStateOf(ShareCardOptions())
-  private var sources by mutableStateOf<List<TafsirSource>>(listOf(TafsirSource.Persian))
+  /** the card's text under the ayah is always Tasnim's Persian tafsir */
+  private val sources: List<TafsirSource> = listOf(TafsirSource.Persian)
+  private var mode by mutableStateOf(ShareMode.IMAGE)
   private var wholePage by mutableStateOf(false)
   private var content by mutableStateOf<ShareCardContent?>(null)
   private var missingText by mutableStateOf(false)
@@ -125,6 +127,9 @@ class ShareComposerActivity : ComponentActivity() {
   /** the last ayah of the card, moved by the + and − buttons */
   private var end by mutableStateOf(SuraAyah(1, 1))
 
+  /** What the composer makes; each shows only the settings it uses. */
+  private enum class ShareMode { IMAGE, VIDEO, AUDIO }
+
   private sealed interface ExportProgress {
     data class Preparing(val done: Int, val total: Int) : ExportProgress
     data class Rendering(val percent: Int) : ExportProgress
@@ -138,16 +143,15 @@ class ShareComposerActivity : ComponentActivity() {
     start = SuraAyah(intent.getIntExtra(EXTRA_START_SURA, 1), intent.getIntExtra(EXTRA_START_AYAH, 1))
     end = SuraAyah(intent.getIntExtra(EXTRA_END_SURA, start.sura), intent.getIntExtra(EXTRA_END_AYAH, start.ayah))
     val audioFirst = intent.getBooleanExtra(EXTRA_AUDIO, false)
-    options = loadOptions()
+    options = loadOptions().copy(tafsirKey = TafsirSource.Persian.key)
     wholePage = prefs.getBoolean(KEY_WHOLE_PAGE, false)
-
-    lifecycleScope.launch {
-      sources = loader.tafsirSources()
-      if (sources.none { it.key == options.tafsirKey }) {
-        options = options.copy(tafsirKey = TafsirSource.Persian.key)
-      }
-      reloadContent()
+    // the ayah menu's recitation entry opens on video; otherwise the last mode used
+    mode = if (audioFirst) {
+      ShareMode.VIDEO
+    } else {
+      ShareMode.entries.getOrNull(prefs.getInt(KEY_MODE, 0)) ?: ShareMode.IMAGE
     }
+    reloadContent()
     lifecycleScope.launch(Dispatchers.IO) {
       clipBuilder.trimCache()
       val list = audioUtils.getQariList(this@ShareComposerActivity)
@@ -161,7 +165,7 @@ class ShareComposerActivity : ComponentActivity() {
     enableEdgeToEdge()
     setContent {
       QuranTheme {
-        ComposerScreen(audioFirst)
+        ComposerScreen()
       }
     }
   }
@@ -188,8 +192,13 @@ class ShareComposerActivity : ComponentActivity() {
     if (reload) reloadContent()
   }
 
+  private fun changeMode(newMode: ShareMode) {
+    mode = newMode
+    prefs.edit { putInt(KEY_MODE, newMode.ordinal) }
+  }
+
   @Composable
-  private fun ComposerScreen(audioFirst: Boolean) {
+  private fun ComposerScreen() {
     val currentContent = content
     LaunchedEffect(currentContent, options) {
       if (currentContent != null) {
@@ -221,75 +230,65 @@ class ShareComposerActivity : ComponentActivity() {
           .verticalScroll(rememberScrollState())
           .padding(horizontal = 16.dp)
       ) {
-        PreviewBox()
+        ModeTabs()
+        Spacer(Modifier.height(12.dp))
+        // the audio file has no picture, so it has no card to preview
+        if (mode != ShareMode.AUDIO) PreviewBox()
         RangeStepper()
         Spacer(Modifier.height(16.dp))
 
-        if (audioFirst) {
-          RecitationSection()
-          ImageActions()
-        } else {
-          ImageActions()
+        when (mode) {
+          ShareMode.IMAGE -> ImageActions()
+          ShareMode.VIDEO -> RecitationActions(video = true)
+          ShareMode.AUDIO -> RecitationActions(video = false)
         }
-        SectionTitle(R.string.tasnim_share_size)
-        ChipRow(
-          listOf(
-            ShareAspect.SQUARE to R.string.tasnim_share_size_square,
-            ShareAspect.PORTRAIT to R.string.tasnim_share_size_portrait,
-            ShareAspect.STORY to R.string.tasnim_share_size_story
-          ),
-          selected = options.aspect
-        ) { updateOptions(options.copy(aspect = it)) }
 
-        SectionTitle(R.string.tasnim_share_background)
-        BackgroundPicker()
+        if (mode != ShareMode.AUDIO) {
+          SectionTitle(R.string.tasnim_share_size)
+          ChipRow(
+            listOf(
+              ShareAspect.SQUARE to R.string.tasnim_share_size_square,
+              ShareAspect.PORTRAIT to R.string.tasnim_share_size_portrait,
+              ShareAspect.STORY to R.string.tasnim_share_size_story
+            ),
+            selected = options.aspect
+          ) { updateOptions(options.copy(aspect = it)) }
 
-        SectionTitle(R.string.tasnim_share_show)
+          SectionTitle(R.string.tasnim_share_background)
+          BackgroundPicker()
+        }
+
+        if (mode == ShareMode.AUDIO) Spacer(Modifier.height(8.dp)) else SectionTitle(R.string.tasnim_share_show)
         ToggleRow(R.string.tasnim_share_whole_page, wholePage) {
           wholePage = it
           prefs.edit { putBoolean(KEY_WHOLE_PAGE, it) }
           reloadContent()
         }
-        ToggleRow(R.string.tasnim_share_show_sura, options.showSuraName) {
-          updateOptions(options.copy(showSuraName = it))
-        }
-        ToggleRow(R.string.tasnim_share_show_ayah_numbers, options.showAyahNumbers) {
-          updateOptions(options.copy(showAyahNumbers = it))
-        }
-        ToggleRow(R.string.tasnim_share_show_page, options.showPage) {
-          updateOptions(options.copy(showPage = it))
-        }
-        ToggleRow(R.string.tasnim_share_show_juz, options.showJuz) {
-          updateOptions(options.copy(showJuz = it))
-        }
-        ToggleRow(R.string.tasnim_share_show_tafsir, options.showTafsir) {
-          updateOptions(options.copy(showTafsir = it))
-        }
-        if (options.showTafsir) {
-          SectionTitle(R.string.tasnim_share_tafsir_source)
-          Row(
-            Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-          ) {
-            sources.forEach { source ->
-              FilterChip(
-                selected = source.key == options.tafsirKey,
-                onClick = { updateOptions(options.copy(tafsirKey = source.key)) },
-                label = {
-                  Text(
-                    when (source) {
-                      TafsirSource.Persian -> stringResource(R.string.tasnim_share_persian_tafsir)
-                      is TafsirSource.Translation -> source.name
-                    },
-                    maxLines = 1
-                  )
-                }
-              )
-            }
+        if (mode != ShareMode.AUDIO) {
+          ToggleRow(R.string.tasnim_share_show_sura, options.showSuraName) {
+            updateOptions(options.copy(showSuraName = it))
+          }
+          ToggleRow(R.string.tasnim_share_show_ayah_numbers, options.showAyahNumbers) {
+            updateOptions(options.copy(showAyahNumbers = it))
+          }
+          ToggleRow(R.string.tasnim_share_show_page, options.showPage) {
+            updateOptions(options.copy(showPage = it))
+          }
+          ToggleRow(R.string.tasnim_share_show_juz, options.showJuz) {
+            updateOptions(options.copy(showJuz = it))
+          }
+          ToggleRow(R.string.tasnim_share_show_tafsir, options.showTafsir) {
+            updateOptions(options.copy(showTafsir = it))
           }
         }
-
-        if (!audioFirst) RecitationSection()
+        if (mode == ShareMode.VIDEO) {
+          ToggleRow(R.string.tasnim_share_video_motion, options.videoMotion) {
+            updateOptions(options.copy(videoMotion = it))
+          }
+          ToggleRow(R.string.tasnim_share_video_all_ayahs, options.videoAllAyahs) {
+            updateOptions(options.copy(videoAllAyahs = it))
+          }
+        }
         Spacer(Modifier.height(24.dp))
       }
     }
@@ -394,33 +393,35 @@ class ShareComposerActivity : ComponentActivity() {
   }
 
   @Composable
-  private fun RecitationSection() {
-    SectionTitle(R.string.tasnim_share_recitation)
+  private fun ModeTabs() {
+    ChipRow(
+      listOf(
+        ShareMode.IMAGE to R.string.tasnim_share_mode_image,
+        ShareMode.VIDEO to R.string.tasnim_share_mode_video,
+        ShareMode.AUDIO to R.string.tasnim_share_mode_audio
+      ),
+      selected = mode
+    ) { changeMode(it) }
+  }
+
+  /** The reciter and the one button of video or audio mode, with the length limit above them. */
+  @Composable
+  private fun RecitationActions(video: Boolean) {
     Text(
       stringResource(R.string.tasnim_share_recitation_hint),
       style = MaterialTheme.typography.bodySmall,
       color = MaterialTheme.colorScheme.onSurfaceVariant
     )
     Spacer(Modifier.height(8.dp))
-    ToggleRow(R.string.tasnim_share_video_motion, options.videoMotion) {
-      updateOptions(options.copy(videoMotion = it))
-    }
-    ToggleRow(R.string.tasnim_share_video_all_ayahs, options.videoAllAyahs) {
-      updateOptions(options.copy(videoAllAyahs = it))
-    }
-    Spacer(Modifier.height(8.dp))
     QariPicker()
     Spacer(Modifier.height(8.dp))
-    val ready = content != null && qari != null
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      Button(onClick = { exportRecitation(video = true) }, enabled = ready, modifier = Modifier.weight(1f)) {
-        Text(stringResource(R.string.tasnim_share_video))
-      }
-      OutlinedButton(onClick = { exportRecitation(video = false) }, enabled = ready, modifier = Modifier.weight(1f)) {
-        Text(stringResource(R.string.tasnim_share_audio))
-      }
+    Button(
+      onClick = { exportRecitation(video = video) },
+      enabled = content != null && qari != null,
+      modifier = Modifier.fillMaxWidth()
+    ) {
+      Text(stringResource(if (video) R.string.tasnim_share_video else R.string.tasnim_share_audio))
     }
-    Spacer(Modifier.height(8.dp))
   }
 
   @Composable
@@ -782,6 +783,7 @@ class ShareComposerActivity : ComponentActivity() {
     private const val EXTRA_END_AYAH = "end_ayah"
     private const val EXTRA_AUDIO = "audio"
     private const val KEY_WHOLE_PAGE = "whole_page"
+    private const val KEY_MODE = "mode"
 
     private const val PREFS = "tasnim_share"
     private const val KEY_ASPECT = "aspect"

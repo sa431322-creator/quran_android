@@ -103,15 +103,17 @@
   <string name="tasnim_share_show_ayah_numbers">شماره آیه</string>
   <string name="tasnim_share_show_page">شماره صفحه</string>
   <string name="tasnim_share_show_juz">جزء</string>
-  <string name="tasnim_share_show_tafsir">تفسیر یا ترجمه</string>
-  <string name="tasnim_share_tafsir_source">منبع تفسیر</string>
+  <string name="tasnim_share_show_tafsir">تفسیر فارسی</string>
   <string name="tasnim_share_whole_page">همه آیات این صفحه</string>
   <string name="tasnim_share_qari">قاری</string>
   <string name="tasnim_share_image">اشتراک تصویر</string>
   <string name="tasnim_share_save">ذخیره در گالری</string>
   <string name="tasnim_share_video">ویدیو با تلاوت</string>
   <string name="tasnim_share_audio">فقط صوت</string>
-  <string name="tasnim_share_recitation">تلاوت</string>
+  <!-- what the composer makes: each shows only its own settings -->
+  <string name="tasnim_share_mode_image">تصویر</string>
+  <string name="tasnim_share_mode_video">ویدیو</string>
+  <string name="tasnim_share_mode_audio">صوت</string>
   <string name="tasnim_share_video_motion">نور ملایم و محو شدن بین آیات</string>
   <string name="tasnim_share_video_all_ayahs">همه آیات، با رنگ آیه در حال تلاوت</string>
   <string name="tasnim_share_recitation_hint">حداکثر ۳ دقیقه یا یک صفحه</string>
