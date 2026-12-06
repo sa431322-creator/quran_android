@@ -4,6 +4,8 @@ import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import com.quran.data.core.QuranInfo
+import com.quran.data.page.provider.indopak.IndoPakPageProvider
 import com.quran.data.model.SuraAyah
 import com.quran.labs.androidquran.R
 import com.quran.labs.androidquran.base.TestApplication
@@ -21,7 +23,8 @@ import org.robolectric.annotation.LooperMode
 @Config(application = TestApplication::class, sdk = [33], qualifiers = "en")
 class BookmarkMushafSwitchTest {
   @Test
-  fun `ayah bookmark moves from Madani to Shemerly without a collection edit`() = runTest {
+  // Tasnim: Shemerly is not registered in Tasnim, so the switch goes to the IndoPak mushaf.
+  fun `ayah bookmark moves from Madani to IndoPak without a collection edit`() = runTest {
     val app = ApplicationProvider.getApplicationContext<TestApplication>()
     app.quranSettings.pageType = "madani"
     val widget = BookmarksWidgetListProvider(app)
@@ -33,19 +36,21 @@ class BookmarkMushafSwitchTest {
     }
 
     val collection = dao.addCollection("Review")
-    assertThat(dao.replaceAyahBookmarkCollections(SuraAyah(3, 1), setOf(collection.id))).isTrue()
+    assertThat(dao.replaceAyahBookmarkCollections(SuraAyah(113, 1), setOf(collection.id))).isTrue()
     // The collection membership can arrive before the bookmark timestamp.
-    val bookmark = dao.bookmarksForPage(50)
+    val bookmark = dao.bookmarksForPage(604)
       .first { bookmarks -> bookmarks.any { it.timestamp > 0 } }
       .single()
-    assertThat(refreshedSubtitle()).isEqualTo("Page 50, Juz' 3")
+    assertThat(refreshedSubtitle()).isEqualTo("Page 604, Juz' 30")
 
-    dao.bookmarksForPage(41).test {
+    val indoPakPage = QuranInfo(IndoPakPageProvider().getDataSource()).getPageFromSuraAyah(113, 1)
+    assertThat(indoPakPage).isNotEqualTo(604)
+    dao.bookmarksForPage(indoPakPage).test {
       assertThat(awaitItem()).isEmpty()
-      app.quranSettings.pageType = "shemerly"
-      assertThat(awaitItem()).containsExactly(bookmark.copy(page = 41))
-      assertThat(dao.bookmarksForPage(50).first()).isEmpty()
-      assertThat(refreshedSubtitle()).isEqualTo("Page 41, Juz' 3")
+      app.quranSettings.pageType = IndoPakPageProvider.PAGE_TYPE
+      assertThat(awaitItem()).containsExactly(bookmark.copy(page = indoPakPage))
+      assertThat(dao.bookmarksForPage(604).first()).isEmpty()
+      assertThat(refreshedSubtitle()).isEqualTo("Page $indoPakPage, Juz' 30")
     }
   }
 }
