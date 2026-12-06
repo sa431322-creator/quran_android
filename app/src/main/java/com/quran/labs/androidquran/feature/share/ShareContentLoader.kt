@@ -50,6 +50,24 @@ class ShareContentLoader @Inject constructor(
     return SuraAyah(range.startSura, range.startAyah) to SuraAyah(range.endingSura, range.endingAyah)
   }
 
+  /** The ayah after [suraAyah], into the next sura when needed, or null after the last ayah. */
+  fun nextAyah(suraAyah: SuraAyah): SuraAyah? = when {
+    suraAyah.ayah < quranInfo.getNumberOfAyahs(suraAyah.sura) -> SuraAyah(suraAyah.sura, suraAyah.ayah + 1)
+    suraAyah.sura < 114 -> SuraAyah(suraAyah.sura + 1, 1)
+    else -> null
+  }
+
+  /** The ayah before [suraAyah], back into the previous sura when needed, or null before the first. */
+  fun previousAyah(suraAyah: SuraAyah): SuraAyah? = when {
+    suraAyah.ayah > 1 -> SuraAyah(suraAyah.sura, suraAyah.ayah - 1)
+    suraAyah.sura > 1 -> SuraAyah(suraAyah.sura - 1, quranInfo.getNumberOfAyahs(suraAyah.sura - 1))
+    else -> null
+  }
+
+  /** How many ayahs [start] to [end] holds, both included. */
+  fun ayahCount(start: SuraAyah, end: SuraAyah): Int =
+    quranInfo.getAyahId(end.sura, end.ayah) - quranInfo.getAyahId(start.sura, start.ayah) + 1
+
   /** Every ayah from [start] to [end] with the text of [source] under it, or null without one. */
   suspend fun load(
     start: SuraAyah,

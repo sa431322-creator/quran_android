@@ -47,6 +47,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -64,6 +65,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -117,9 +119,11 @@ class ShareComposerActivity : ComponentActivity() {
   private var errorMessage by mutableStateOf<String?>(null)
 
   private var exportJob: Job? = null
+  private var loadJob: Job? = null
 
-  private lateinit var start: SuraAyah
-  private lateinit var end: SuraAyah
+  private var start by mutableStateOf(SuraAyah(1, 1))
+  /** the last ayah of the card, moved by the + and − buttons */
+  private var end by mutableStateOf(SuraAyah(1, 1))
 
   private sealed interface ExportProgress {
     data class Preparing(val done: Int, val total: Int) : ExportProgress
@@ -167,7 +171,9 @@ class ShareComposerActivity : ComponentActivity() {
     if (wholePage) loader.pageRange(start) else start to end
 
   private fun reloadContent() {
-    lifecycleScope.launch {
+    // quick taps on + and − start loads one after another: only the newest may land
+    loadJob?.cancel()
+    loadJob = lifecycleScope.launch {
       val (from, to) = range()
       val loaded = loader.load(from, to, sources, options.tafsirKey.takeIf { options.showTafsir })
       missingText = loaded == null
@@ -216,6 +222,7 @@ class ShareComposerActivity : ComponentActivity() {
           .padding(horizontal = 16.dp)
       ) {
         PreviewBox()
+        RangeStepper()
         Spacer(Modifier.height(16.dp))
 
         if (audioFirst) {
@@ -322,6 +329,55 @@ class ShareComposerActivity : ComponentActivity() {
         )
       }
     }
+  }
+
+  /** − and + around the range: drop the last ayah or add the next one, without going back to the mushaf. */
+  @Composable
+  private fun RangeStepper() {
+    val (from, to) = range()
+    val count = loader.ayahCount(from, to)
+    val next = loader.nextAyah(to)
+    Row(
+      Modifier
+        .fillMaxWidth()
+        .padding(top = 8.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.Center
+    ) {
+      OutlinedIconButton(
+        onClick = { loader.previousAyah(to)?.let { changeEnd(it) } },
+        enabled = count > 1
+      ) {
+        Text("−", style = MaterialTheme.typography.titleLarge)
+      }
+      Text(
+        content?.rangeLabel ?: "…",
+        style = MaterialTheme.typography.titleSmall,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+          .weight(1f, fill = false)
+          .padding(horizontal = 16.dp)
+      )
+      OutlinedIconButton(
+        onClick = { next?.let { changeEnd(it) } },
+        enabled = next != null && count < MAX_CARD_AYAHS
+      ) {
+        Text("+", style = MaterialTheme.typography.titleLarge)
+      }
+    }
+  }
+
+  /** Moves the last ayah; on a whole-page card this starts from that page's ayahs and ends whole-page. */
+  private fun changeEnd(newEnd: SuraAyah) {
+    if (wholePage) {
+      start = range().first
+      wholePage = false
+      prefs.edit { putBoolean(KEY_WHOLE_PAGE, false) }
+    }
+    end = newEnd
+    reloadContent()
   }
 
   @Composable
@@ -737,6 +793,8 @@ class ShareComposerActivity : ComponentActivity() {
     private const val KEY_VIDEO_ALL_AYAHS = "video_all_ayahs"
 
     private const val PREVIEW_SCALE = 0.5f
+    /** the most ayahs the + button builds a card from; past this the text gets too small to read */
+    private const val MAX_CARD_AYAHS = 30
     private const val MAX_RECITATION_MS = 3 * 60 * 1000L
     private val GOLD = Color(0xFFD4AF37)
 
