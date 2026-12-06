@@ -31,7 +31,7 @@ data class SharePhoto(@DrawableRes val res: Int, val gold: Boolean)
 
 /**
  * The card backgrounds: sky and nature photos (Pexels, free to use) under a navy (#0B1426) or warm
- * gold tint that darkens toward the bottom, with Tasnim's gold (#D4AF37) frame drawn on top.
+ * gold tint that darkens toward the bottom; the text and ornaments on top are in Tasnim gold (#D4AF37).
  */
 object ShareBackgrounds {
   private const val NAVY = 0xFF0B1426.toInt()
