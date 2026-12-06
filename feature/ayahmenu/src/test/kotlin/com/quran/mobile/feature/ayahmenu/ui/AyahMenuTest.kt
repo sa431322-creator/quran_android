@@ -31,17 +31,22 @@ class AyahMenuTest {
     eventSink = { events += it }
   )
 
+  // Tasnim: share opens Tasnim's share sheet (outside the menu) instead of the link/text options
   @Test
-  fun `share opens its options and back returns to the menu`() {
+  fun `share asks for Tasnim's share sheet`() {
     compose.setContent { AyahMenu(state.value) }
 
     compose.onNodeWithText("Share").performClick()
-    compose.onNodeWithText("Share text").assertIsDisplayed()
-    compose.onNodeWithText("Play").assertDoesNotExist()
-
-    compose.onNodeWithText("Share").performClick()
     compose.onNodeWithText("Play").assertIsDisplayed()
-    compose.runOnIdle { assertThat(events).isEmpty() }
+    compose.runOnIdle { assertThat(events).containsExactly(AyahMenuEvent.OpenShareSheet) }
+  }
+
+  @Test
+  fun `the Persian tafsir row asks for the tafsir`() {
+    compose.setContent { AyahMenu(state.value) }
+
+    compose.onNodeWithText("Persian tafsir").performClick()
+    compose.runOnIdle { assertThat(events).containsExactly(AyahMenuEvent.ShowPersianTafsir) }
   }
 
   @Test

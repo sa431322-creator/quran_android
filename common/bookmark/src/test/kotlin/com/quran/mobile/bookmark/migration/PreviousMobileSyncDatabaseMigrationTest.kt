@@ -7,6 +7,7 @@ import com.quran.data.core.QuranInfo
 import com.quran.data.di.AppCoroutineScope
 import com.quran.data.model.highlight.HighlightColor
 import com.quran.labs.androidquran.pages.data.madani.MadaniDataSource
+import com.quran.labs.test.FakeSettings
 import com.quran.mobile.bookmark.di.MobileSyncDatabase
 import com.quran.mobile.bookmark.importdata.MobileSyncImporterImpl
 import com.quran.mobile.bookmark.model.BookmarksDaoImpl
@@ -68,7 +69,8 @@ class PreviousMobileSyncDatabaseMigrationTest {
         appCoroutineScope
       ),
       timestampProvider = timestampProvider,
-      appCoroutineScope = appCoroutineScope
+      appCoroutineScope = appCoroutineScope,
+      settings = FakeSettings()
     )
     migration = PreviousMobileSyncDatabaseMigrationImpl(
       appContext = context,
