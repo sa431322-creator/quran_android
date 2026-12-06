@@ -53,6 +53,23 @@ function checkBase(p, lines) {
   }
 }
 
+/**
+ * Pages 136 and 137 keep QUL's ayahs (the print carries the last 15 words of 6:73 over to 137, and
+ * an ayah here sits on one page). Their lines follow the print where the same words allow it: the
+ * index of each line's last word on the page. 136 lines 1-10 and 137 lines 9-15 are the print's;
+ * the other lines share out the 15 words the two pages differ by, by letter count.
+ */
+const MANUAL_LINE_ENDS = {
+  136: [8, 17, 27, 37, 46, 57, 68, 77, 89, 99, 110, 122, 134, 145, 156],
+  137: [6, 15, 21, 30, 40, 48, 57, 66, 77, 86, 96, 108, 119, 130, 139],
+};
+
+function manualLines(p, words) {
+  const ends = MANUAL_LINE_ENDS[p];
+  if (ends.at(-1) !== words.length - 1) throw new Error(`page ${p}: MANUAL_LINE_ENDS no longer fits its words`);
+  return new Map(ends.map((end, i) => [i + 1, words.slice(i ? ends[i - 1] + 1 : 0, end + 1)]));
+}
+
 /** Moves each listed line end of [lines] (line -> words) by its count of words. */
 function applyMoves(p, lines, moves) {
   const ls = [...lines.keys()].sort((a, b) => a - b);
@@ -133,7 +150,7 @@ function rebuild(byAyah, printed) {
 }
 
 const ayahOf = (w) => w.key.split(':').map(Number);
-const report = { rebuilt: 0, kept: [], failed: [], changedLines: 0, moved: 0 };
+const report = { rebuilt: 0, kept: [], failed: [], changedLines: 0, moved: 0, manual: [] };
 const pages = [];
 for (let p = 1; p <= PAGES; p++) {
   const words = JSON.parse(readFileSync(join(cache, 'api', `p${p}.json`), 'utf8'));
@@ -185,6 +202,9 @@ for (let p = 1; p <= PAGES; p++) {
       const before = (qulLines.get(l) || []).map((w) => w.text).join(' ');
       if (before !== ws.map((w) => w.text).join(' ')) report.changedLines++;
     }
+  } else if (MANUAL_LINE_ENDS[p]) {
+    lines = manualLines(p, words);
+    report.manual.push(p);
   } else if (!OPENING.has(p) && !same) {
     report.kept.push(p);
   }
@@ -238,5 +258,6 @@ if (WRITE_BASE) writeFileSync(BASE_FILE, JSON.stringify(base));
 console.log(`wrote ${OUT}`);
 console.log(`pages rebuilt from the print: ${report.rebuilt}; lines that differ from QUL: ${report.changedLines}`);
 console.log(`line ends moved by moves.txt: ${report.moved}; pages reviewed: ${MOVES.size}`);
+console.log(`pages laid out by hand (ayahs differ from the print): ${report.manual.join(', ') || 'none'}`);
 console.log(`pages kept as QUL has them (ayahs differ from the print): ${report.kept.join(', ') || 'none'}`);
 console.log(`pages kept as QUL has them (an ayah could not be split): ${report.failed.join(', ') || 'none'}`);

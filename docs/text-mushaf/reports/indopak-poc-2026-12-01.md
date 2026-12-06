@@ -20,7 +20,7 @@ khatm dua.
 | | result |
 |---|---|
 | first and last ayah of every page | same as the print on all 610 pages |
-| which ayahs are on each line | same as the print on 606 pages (from the line boxes); pages 1–2 (opening) and 136–137 (the print splits 6:73 across them, QUL does not) keep QUL's lines |
+| which ayahs are on each line | same as the print on 606 pages (from the line boxes); pages 1–2 (opening) keep QUL's lines; 136–137 are laid out by hand: the print splits 6:73 across them and the app keeps an ayah on one page, so 136 lines 1–10 and 137 lines 9–15 are the print's |
 | sura headers and basmalas | on the print's rows |
 | the word a line breaks at | close; about 1 line in 3 starts or ends one word off, where an ayah runs over several lines and the print's calligraphy is wider or narrower than the font; the print sometimes breaks inside a word (a lone «و» at a line's end), which whole words cannot do |
 | letter shapes | the font is lighter and closer to naskh than the print's heavy hand |
@@ -46,7 +46,7 @@ landscape, night mode.
 1. Word-level line breaks: done (2026-12-03). Every printed page was read by eye and its line ends recorded in `tools/mushaf/indopak/moves.txt` (2,558 corrections on 606 pages); `moves-base.json` guards them against a changed automatic split.
    one line in three. A check tool can find them from the print's images.
 2. The basmala rows of the pages are drawn in the IndoPak font; the ayah cards still draw theirs in the Madinah basmala font.
-3. Juz headers where a juz starts mid-page are not checked against the print (pages 62, 121, 201, 261, 381, 402, 442; the generator lists them).
+3. Juz starts: done (2026-12-06). The print starts every juz at the top of a page, in 7 places at another ayah than the quarter table (3:92, 5:83, 9:94, 15:2, 27:60, 29:45, 36:22, read from its margin). With those, «جزء ۷» no longer shows on page 121 (all juz 6 in the print), and the same for 201, 261 and 381, and the juz list opens 122, 202, 262 and 382.
 4. Licenses: the QUL IndoPak font and the SHL line boxes (used only to build the layout, not
    shipped) need checking before release.
 5. The opening pages (1–2) keep QUL's lines.

@@ -92,8 +92,8 @@ class IndoPakDataSource : QuranDataSource {
       /* page 601 - 610 */ 6, 19, 1, 18, 7, 9, 1, 1, 3, 1)
 
   override val pageForJuzArray = intArrayOf(
-      /* juz   1 -  10 */ 1, 22, 42, 62, 82, 102, 121, 142, 162, 182,
-      /* juz  11 -  20 */ 201, 222, 242, 261, 282, 302, 322, 342, 362, 381,
+      /* juz   1 -  10 */ 1, 22, 42, 62, 82, 102, 122, 142, 162, 182,
+      /* juz  11 -  20 */ 202, 222, 242, 262, 282, 302, 322, 342, 362, 382,
       /* juz  21 -  30 */ 402, 422, 442, 462, 482, 502, 522, 542, 562, 586)
 
   override val juzDisplayPageArrayOverride = emptyMap<Int, Int>()

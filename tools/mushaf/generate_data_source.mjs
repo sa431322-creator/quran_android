@@ -68,8 +68,17 @@ const key = (sura, ayah) => sura * 1000 + ayah;
  */
 const PRINTED_JUZ_HEADERS = { 62: 4, 121: 6, 201: 10, 502: 26 };
 
+/**
+ * Where the IndoPak print starts the juz that it starts elsewhere than the quarter table: each at
+ * the top of a page, read from its margin («الجزء …») on 2026-12-06. 3:92, 29:45 and 36:22 open
+ * pages 62, 402 and 442; 5:83, 9:94, 15:2 and 27:60 open the page after the table's start.
+ */
+const INDOPAK_JUZ_STARTS = { 4: [3, 92], 7: [5, 83], 11: [9, 94], 14: [15, 2], 20: [27, 60], 21: [29, 45], 23: [36, 22] };
+
 /** Tables for a layout whose pages carry `w`: runs of [sura, ayah, word count] in reading order. */
-export function buildTables(layout, quarterStarts, pageCount = 604, printedJuzHeaders = PRINTED_JUZ_HEADERS) {
+export function buildTables(
+  layout, quarterStarts, pageCount = 604, printedJuzHeaders = PRINTED_JUZ_HEADERS, juzStartOverrides = {}
+) {
   const pages = layout.pages.slice().sort((a, b) => a.p - b.p);
   if (pages.length !== pageCount || pages.some((p, i) => p.p !== i + 1)) {
     throw new Error(`layout must have pages 1..${pageCount}`);
@@ -88,7 +97,7 @@ export function buildTables(layout, quarterStarts, pageCount = 604, printedJuzHe
   const suraForPage = pages.map((p) => p.w[0][0]);
   const ayahForPage = pages.map((p) => p.w[0][1]);
   const pageForSura = Array.from({ length: 114 }, (_, i) => pageOf(i + 1, 1));
-  const juzStarts = Array.from({ length: 30 }, (_, j) => quarterStarts[j * 8]);
+  const juzStarts = Array.from({ length: 30 }, (_, j) => juzStartOverrides[j + 1] ?? quarterStarts[j * 8]);
   const pageForJuz = juzStarts.map(([s, a]) => pageOf(s, a));
   // A juz starting below the top of its page: the printed header decides which juz that page
   // shows, so every such page must be listed in PRINTED_JUZ_HEADERS after checking the print.
@@ -97,11 +106,7 @@ export function buildTables(layout, quarterStarts, pageCount = 604, printedJuzHe
   juzStarts.forEach(([s, a], j) => {
     const page = pageForJuz[j];
     if (j === 0 || (suraForPage[page - 1] === s && ayahForPage[page - 1] === a)) return;
-    const printed = printedJuzHeaders?.[page];
-    if (printedJuzHeaders === null) {
-      console.warn(`juz header not checked against the print: page ${page} (juz ${j + 1} starts at ${s}:${a})`);
-      return;
-    }
+    const printed = printedJuzHeaders[page];
     if (printed === undefined) unchecked.push(`page ${page} (juz ${j + 1} starts at ${s}:${a})`);
     else if (printed !== j + 1) juzOverride[page] = printed;
   });
@@ -216,10 +221,11 @@ if (checkAt > 0) {
   process.exit(bad ? 1 : 0);
 }
 
-// IndoPak juz headers are not checked against its print yet: a juz starting mid-page shows the
-// juz of the page's first word there
+// the IndoPak print starts every juz at the top of a page (INDOPAK_JUZ_STARTS), so no page there
+// needs a printed header
+const indoPak = EDITION !== EDITIONS.v2;
 const t = buildTables(JSON.parse(readFileSync(LAYOUT, 'utf8')), quarterStarts, EDITION.pages,
-  EDITION === EDITIONS.v2 ? PRINTED_JUZ_HEADERS : null);
+  indoPak ? {} : PRINTED_JUZ_HEADERS, indoPak ? INDOPAK_JUZ_STARTS : {});
 mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, kotlin(t, kt));
 console.log(`wrote ${OUT}`);
