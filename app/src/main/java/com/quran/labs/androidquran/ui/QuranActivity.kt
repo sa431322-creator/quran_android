@@ -5,7 +5,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.view.Menu
@@ -23,7 +22,6 @@ import androidx.appcompat.view.ActionMode
 import androidx.appcompat.widget.SearchView
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
-import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
@@ -388,14 +386,6 @@ class QuranActivity : AppCompatActivity(),
       }
       R.id.jump -> {
         gotoPageDialog()
-      }
-      R.id.other_apps -> {
-        val intent = Intent(Intent.ACTION_VIEW)
-        intent.data = "market://search?q=pub:quran.com".toUri()
-        if (packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY) == null) {
-          intent.data = "https://play.google.com/store/search?q=pub:quran.com".toUri()
-        }
-        startActivity(intent)
       }
       else -> {
         val handled = extraScreens.firstOrNull { it.id == itemId }?.onClick(this) ?: false
