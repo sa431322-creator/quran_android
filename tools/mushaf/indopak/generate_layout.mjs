@@ -70,6 +70,14 @@ function manualLines(p, words) {
   return new Map(ends.map((end, i) => [i + 1, words.slice(i ? ends[i - 1] + 1 : 0, end + 1)]));
 }
 
+/**
+ * QUL writes a waqf sign after its word with a space between («وَجْهَهٗ ؕ»). Android lays the
+ * space and the sign out as a run of their own, before the word in an RTL line, so the sign
+ * showed on the word's right with a gap. Joined to the word the font puts it after it, as printed.
+ */
+const WAQF_AFTER_SPACE = /\s+(?=[\u0610-\u061A\u064B-\u065F\u06D6-\u06ED\uF600-\uF8FF]+(?:\s|$))/gu;
+const drawnText = (text) => text.replace(WAQF_AFTER_SPACE, '');
+
 /** Moves each listed line end of [lines] (line -> words) by its count of words. */
 function applyMoves(p, lines, moves) {
   const ls = [...lines.keys()].sort((a, b) => a - b);
@@ -242,7 +250,7 @@ for (let p = 1; p <= PAGES; p++) {
   const [s0, a0] = ayahOf(ordered[0]);
   pages.push({
     p, s: s0, j: words[0].juz, f: [s0, a0],
-    l: lineNumbers.map((l) => [l, lines.get(l).map((w) => w.text).join('|')]),
+    l: lineNumbers.map((l) => [l, lines.get(l).map((w) => drawnText(w.text)).join('|')]),
     h: suraStarts,
     w: runs,
   });
