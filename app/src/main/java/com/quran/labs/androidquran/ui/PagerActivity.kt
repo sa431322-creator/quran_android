@@ -132,6 +132,7 @@ import com.quran.labs.androidquran.util.OrientationLockUtils
 import com.quran.labs.androidquran.util.QuranFileUtils
 import com.quran.labs.androidquran.util.QuranScreenInfo
 import com.quran.labs.androidquran.util.QuranSettings
+import com.quran.labs.androidquran.util.ShareUtil
 import com.quran.labs.androidquran.util.QuranUtils
 import com.quran.labs.androidquran.view.IconPageIndicator
 import com.quran.labs.androidquran.view.PageFrameHost
