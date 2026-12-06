@@ -86,7 +86,7 @@ class ReaderThemeTest {
 
   @Test fun `line by line pages are shaded only for Light by day`() = runTest {
     val settings = QuranSettings.getInstance(context)
-    val lineByLineSettings = SettingsImpl(settings)
+    val lineByLineSettings = SettingsImpl(settings, fallbackPageType = "madani")
     // Tasnim's page theme, the default, is its paper
     assertThat(lineByLineSettings.dayPageBackgroundColor()).isEqualTo(0xfff6eedd.toInt())
     settings.pageTheme = PageThemeConstants.PAGE_THEME_LIGHT
@@ -98,7 +98,7 @@ class ReaderThemeTest {
   }
 
   @Test fun `line by line pages resolve automatic from the app theme`() = runTest {
-    val lineByLineSettings = SettingsImpl(QuranSettings.getInstance(context))
+    val lineByLineSettings = SettingsImpl(QuranSettings.getInstance(context), fallbackPageType = "madani")
     val appearances = mapOf(
       PageThemeConstants.PAGE_APPEARANCE_LIGHT to PageAppearance.Light,
       PageThemeConstants.PAGE_APPEARANCE_DARK to PageAppearance.Dark,

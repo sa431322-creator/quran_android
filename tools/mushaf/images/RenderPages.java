@@ -47,7 +47,7 @@ import javax.imageio.ImageIO;
  *
  * Input (tools/mushaf/verify/.cache, from prepare.mjs and check_data.mjs --rows): words.tsv,
  * rows.tsv, fonts/p<N>.ttf. Fonts of the app: app/src/madani/assets/uthmanic_hafs_ver12.otf (the
- * basmala), app/src/main/assets/kitab.ttf (the sura title) and app/src/main/assets/UthmanTN1Ver10.otf
+ * basmala), feature/translation/src/main/res/font/kitab.ttf (the sura title) and app/src/main/assets/UthmanTN1Ver10.otf
  * (the ayah numbers).
  *
  *   java tools/mushaf/images/RenderPages.java <width> [pages]      pages and glyphs-<width>.tsv
@@ -84,7 +84,7 @@ public class RenderPages {
     Map<Integer, Map<Integer, String[]>> rows = readRows();
     String[] suraNames = readSuraNames();
     Font basmalaFont = Font.createFont(Font.TRUETYPE_FONT, ROOT.resolve("app/src/madani/assets/uthmanic_hafs_ver12.otf").toFile());
-    Font titleFont = Font.createFont(Font.TRUETYPE_FONT, ROOT.resolve("app/src/main/assets/kitab.ttf").toFile());
+    Font titleFont = Font.createFont(Font.TRUETYPE_FONT, ROOT.resolve("feature/translation/src/main/res/font/kitab.ttf").toFile());
     Font numberFont = Font.createFont(Font.TRUETYPE_FONT, ROOT.resolve("app/src/main/assets/UthmanTN1Ver10.otf").toFile());
 
     Path dir = OUT.resolve("width_" + width);

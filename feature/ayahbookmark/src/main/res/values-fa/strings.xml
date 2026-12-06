@@ -14,7 +14,6 @@
   <string name="ayahbookmark_saved">ذخیره‌شده</string>
   <string name="ayahbookmark_not_saved">ذخیره‌نشده</string>
   <string name="ayahbookmark_highlight_title">برجسته‌سازی</string>
-  <string name="ayahbookmark_highlight_none">بدون</string>
   <string name="ayahbookmark_highlight_saved_on_close">با بستن این برگه ذخیره می‌شود</string>
   <string name="ayahbookmark_reading_bookmark_is_here">%1$s روی این آیه است</string>
   <string name="ayahbookmark_reading_bookmark_move_here">انتقال %1$s به اینجا</string>

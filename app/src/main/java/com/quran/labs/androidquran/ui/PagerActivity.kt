@@ -59,11 +59,9 @@ import com.quran.data.page.provider.madani.MadaniV2PageProvider
 import com.quran.data.core.QuranInfo
 import com.quran.data.dao.BookmarksDao
 import com.quran.data.model.Page
-import com.quran.data.model.QuranText
 import com.quran.data.model.SuraAyah
 import com.quran.data.model.bookmark.ReadingBookmarkTarget
 import com.quran.data.model.selection.AyahSelection
-import com.quran.data.model.selection.AyahSelection.AyahRange
 import com.quran.data.model.selection.SelectionIndicator
 import com.quran.data.model.selection.SelectionRectangle
 import com.quran.data.model.selection.endSuraAyah
@@ -78,7 +76,6 @@ import com.quran.labs.androidquran.QuranApplication
 import com.quran.labs.androidquran.QuranPreferenceActivity
 import com.quran.labs.androidquran.R
 import com.quran.labs.androidquran.SearchActivity
-import com.quran.labs.androidquran.common.QuranAyahInfo
 import com.quran.labs.androidquran.common.audio.model.QariItem
 import com.quran.labs.androidquran.common.audio.model.QariItem.Companion.fromQari
 import com.quran.labs.androidquran.common.audio.model.playback.AudioRequest
@@ -97,7 +94,6 @@ import com.quran.labs.androidquran.feature.reading.presenter.ReadingBookmarkChan
 import com.quran.labs.androidquran.feature.reading.presenter.ReadingBookmarkPresenter
 import com.quran.labs.androidquran.feature.reading.presenter.RecentPagePresenter
 import com.quran.labs.androidquran.feature.reading.presenter.recitation.PagerActivityRecitationPresenter
-import com.quran.labs.androidquran.model.translation.ArabicDatabaseUtils
 import com.quran.labs.androidquran.presenter.data.QuranEventLogger
 import com.quran.labs.androidquran.presenter.translationlist.TranslationListPresenter
 import com.quran.labs.androidquran.service.AudioService
@@ -137,7 +133,6 @@ import com.quran.labs.androidquran.util.QuranFileUtils
 import com.quran.labs.androidquran.util.QuranScreenInfo
 import com.quran.labs.androidquran.util.QuranSettings
 import com.quran.labs.androidquran.util.QuranUtils
-import com.quran.labs.androidquran.util.ShareUtil
 import com.quran.labs.androidquran.view.IconPageIndicator
 import com.quran.labs.androidquran.view.PageFrameHost
 import com.quran.labs.androidquran.ui.mushaf.MushafMenuActions
@@ -167,14 +162,18 @@ import com.quran.mobile.feature.ayahbookmark.AyahBookmarkWrapper
 import com.quran.mobile.feature.ayahbookmark.di.AyahBookmarkWrapperInjector
 import com.quran.mobile.feature.ayahbookmark.readingbookmark.ReadingBookmarkSheetWrapper
 import com.quran.mobile.feature.ayahbookmark.readingbookmark.di.ReadingBookmarkSheetWrapperInjector
+import com.quran.mobile.feature.ayahmenu.AyahMenuAction
+import com.quran.mobile.feature.ayahmenu.AyahMenuWrapper
 import com.quran.mobile.feature.pagetheme.PageThemeSheetWrapper
 import com.quran.mobile.feature.qarilist.QariListWrapper
 import com.quran.mobile.feature.qarilist.di.QariListWrapperInjector
+import com.quran.mobile.feature.share.AyahShareText
+import com.quran.mobile.feature.share.AyahSharer
+import com.quran.mobile.feature.share.R as ShareR
 import com.quran.mobile.translation.model.LocalTranslation
+import com.quran.mobile.translation.verse.QuranAyahInfo
 import com.quran.page.common.data.QuranNaming
 import com.quran.page.common.factory.PageViewFactoryProvider
-import com.quran.page.common.toolbar.AyahToolBar
-import com.quran.page.common.toolbar.di.AyahToolBarInjector
 import com.quran.reading.common.ReadingEventPresenter
 import dev.zacsweers.metro.Inject
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
@@ -213,7 +212,7 @@ import androidx.core.view.doOnLayout
  */
 class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdateListener,
   AyahSelectedListener, JumpDestination, QuranReadingActivityComponentProvider,
-  QuranReadingPageComponentProvider, AyahToolBarInjector, QariListWrapperInjector,
+  QuranReadingPageComponentProvider, QariListWrapperInjector,
   AudioBarInjector, AyahBookmarkWrapperInjector, ReadingBookmarkSheetWrapperInjector,
   ActivityCompat.OnRequestPermissionsResultCallback, AudioPresenterScreen,
   ReadingBookmarkPresenter.Screen, SuraJumpSheet.Host, AyahShareSheet.Host, PageFrameHost,
@@ -254,7 +253,6 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     }
   }
   private lateinit var pagerAdapter: QuranPageAdapter
-  private lateinit var ayahToolBar: AyahToolBar
   private lateinit var slidingPanel: SlidingUpPanelLayout
   private lateinit var slidingPager: ViewPager
   private lateinit var slidingPagerAdapter: SlidingPagerAdapter
@@ -301,7 +299,6 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   private lateinit var onEndSessionBackCallback: OnBackPressedCallback
 
   private var lastSelectedTranslationAyah: QuranAyahInfo? = null
-  private var lastActivatedLocalTranslations: Array<LocalTranslation> = emptyArray()
 
   @Inject lateinit var quranNavigator: QuranNavigator
 
@@ -311,9 +308,9 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   @Inject lateinit var quranSettings: QuranSettings
   @Inject lateinit var quranNaming: QuranNaming
   @Inject lateinit var quranScreenInfo: QuranScreenInfo
-  @Inject lateinit var arabicDatabaseUtils: ArabicDatabaseUtils
   @Inject lateinit var shareUtil: ShareUtil
   @Inject lateinit var shareAnalytics: com.quran.labs.androidquran.feature.share.ShareAnalytics
+  @Inject lateinit var ayahSharer: AyahSharer
   @Inject lateinit var audioUtils: AudioUtils
   @Inject override lateinit var quranDisplayData: QuranDisplayData
   @Inject override lateinit var quranInfo: QuranInfo
@@ -443,6 +440,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       //
       // might be worth trying later to undo this and just remove the conversion below.
       val page = currentPage
+      readingEventPresenterBridge.clearMenuForSelection()
       isDualPages = nextIsDualPages
 
       pagerAdapter = QuranPageAdapter(
@@ -580,21 +578,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       isSplitScreen,
       pageProviderFactoryProvider.providePageViewFactory(quranSettings.pageType)
     )
-    ayahToolBar = findViewById(R.id.ayah_toolbar)
-    ayahToolBar.flavor = BuildConfig.FLAVOR
-    ayahToolBar.longPressLambda = { charSequence: CharSequence? ->
-      makeText(this@PagerActivity, charSequence!!, Toast.LENGTH_SHORT).show()
-    }
-
-    ViewCompat.setOnApplyWindowInsetsListener(ayahToolBar) { view, windowInsets ->
-      val insets = windowInsets.getInsets(
-        WindowInsetsCompat.Type.statusBars() or
-            WindowInsetsCompat.Type.displayCutout() or
-            WindowInsetsCompat.Type.navigationBars()
-      )
-      ayahToolBar.insets = insets
-      windowInsets
-    }
+    findViewById<AyahMenuWrapper>(R.id.ayah_menu).bind(this, BuildConfig.FLAVOR != "qaloon", ::onAyahMenuAction)
 
     val nonRestoringViewPager = findViewById<NonRestoringViewPager>(R.id.quran_pager)
     nonRestoringViewPager.setIsDualPagesInLandscape(
@@ -604,7 +588,6 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     viewPager = nonRestoringViewPager
     viewPager.setAdapter(pagerAdapter)
 
-    ayahToolBar.setOnItemSelectedListener(AyahMenuItemSelectionHandler())
     val onPageChangeListener: OnPageChangeListener = object : OnPageChangeListener {
       override fun onPageScrollStateChanged(state: Int) {
       }
@@ -621,20 +604,9 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
         if (selectionIndicator !== SelectionIndicator.None && selectionIndicator !== SelectionIndicator.ScrollOnly && suraAyah != null) {
           val startPage = quranInfo.getPageFromSuraAyah(suraAyah.sura, suraAyah.ayah)
           val barPos = quranInfo.getPositionFromPage(startPage, isDualPageVisible)
-          if (position == barPos) {
-            // Swiping to next ViewPager page (i.e. prev quran page)
-            val updatedSelectionIndicator =
-              selectionIndicator.withXScroll(-positionOffsetPixels.toFloat())
-            readingEventPresenterBridge.withSelectionIndicator(
-              updatedSelectionIndicator
-            )
-          } else if (position == barPos - 1 || position == barPos + 1) {
-            // Swiping to previous or next ViewPager page (i.e. next or previous quran page)
-            val updatedSelectionIndicator =
-              selectionIndicator.withXScroll((viewPager.width - positionOffsetPixels).toFloat())
-            readingEventPresenterBridge.withSelectionIndicator(
-              updatedSelectionIndicator
-            )
+          if (abs(barPos - position) <= 1) {
+            val offset = (barPos - position) * viewPager.width - positionOffsetPixels
+            readingEventPresenterBridge.withSelectionIndicator(selectionIndicator.withXScroll(offset.toFloat()))
           } else {
             readingEventPresenterBridge.clearSelectedAyah()
           }
@@ -728,7 +700,6 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       this, PagerActivityRecitationPresenter.Bridge(
         { isDualPageVisible },
         { currentPage },
-        { ayahToolBar },
         { ayah: SuraAyah -> ensurePage(ayah.sura, ayah.ayah) },
         { sliderPage: Int ->
           val position = slidingPagerAdapter.getPagePositionForOrder(sliderPage)
@@ -884,28 +855,11 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     ayahCards.onSelection(if (haveSelection) ayahSelection.startSuraAyah() else null)
     scrollPages.onSelection(if (haveSelection) ayahSelection.startSuraAyah() else null)
     if (haveSelection) {
-      val startPosition = startPosition(ayahSelection)
-      updateLocalTranslations(startPosition)
+      updateSelectedTranslationAyah(ayahSelection.startSuraAyah())
       onClearAyahModeBackCallback.isEnabled = selectionStart != null
     } else {
       endAyahMode()
       onClearAyahModeBackCallback.isEnabled = false
-    }
-  }
-
-  private fun startPosition(ayahSelection: AyahSelection): SuraAyah? {
-    return when (ayahSelection) {
-      is AyahSelection.Ayah -> {
-        ayahSelection.suraAyah
-      }
-
-      is AyahRange -> {
-        ayahSelection.startSuraAyah
-      }
-
-      else -> {
-        null
-      }
     }
   }
 
@@ -1198,11 +1152,6 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     return pagerActivityComponent
       .quranPageComponentFactory()
       .generate(pages)
-  }
-
-  override fun injectToolBar(ayahToolBar: AyahToolBar) {
-    pagerActivityComponent
-      .inject(ayahToolBar)
   }
 
   private fun canShowUi(): Boolean {
@@ -1747,7 +1696,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   private fun refreshBookmarksMenu(isBookmarked: Boolean) {
     val menuItem = bookmarksMenuItem
     if (menuItem != null) {
-      menuItem.setIcon(if (isBookmarked) com.quran.labs.androidquran.common.toolbar.R.drawable.ic_favorite else com.quran.labs.androidquran.common.toolbar.R.drawable.ic_not_favorite)
+      menuItem.setIcon(if (isBookmarked) R.drawable.ic_favorite else R.drawable.ic_not_favorite)
     } else {
       supportInvalidateOptionsMenu()
     }
@@ -2130,11 +2079,10 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   }
 
   private fun showAyahBookmarkSheet(suraAyah: SuraAyah) {
-    val ayahBookmarkWrapper = AyahBookmarkWrapper(this, suraAyah) { isBookmarked ->
+    val ayahBookmarkWrapper = AyahBookmarkWrapper(this, suraAyah) {
       overlay.removeAllViews()
       overlay.visibility = View.GONE
       toggleActionBarVisibility(true)
-      updateAyahBookmark(suraAyah, isBookmarked)
     }
     overlay.removeAllViews()
     overlay.addView(
@@ -2227,10 +2175,9 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   }
 
   //endregion
-  private fun updateLocalTranslations(start: SuraAyah?) {
+  private fun updateSelectedTranslationAyah(start: SuraAyah?) {
     val ayahTracker = resolveCurrentTracker()
     if (ayahTracker != null) {
-      lastActivatedLocalTranslations = ayahTracker.getLocalTranslations() ?: emptyArray()
       lastSelectedTranslationAyah = ayahTracker.getQuranAyahInfo(start!!.sura, start.ayah)
     }
   }
@@ -2245,108 +2192,73 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     }
   }
 
-  private inner class AyahMenuItemSelectionHandler : MenuItem.OnMenuItemClickListener {
-    override fun onMenuItemClick(item: MenuItem): Boolean {
-      var sliderPage = -1
-      val currentSelection = readingEventPresenter.currentAyahSelection()
-      val startSuraAyah = currentSelection.startSuraAyah()
-      val endSuraAyah = currentSelection.endSuraAyah()
-      if (startSuraAyah == null || endSuraAyah == null) {
-        return false
-      }
-
-      val itemId = item.itemId
-      if (itemId == com.quran.labs.androidquran.common.toolbar.R.id.cab_bookmark_ayah) {
-        showAyahBookmarkSheet(startSuraAyah)
-      } else if (itemId == com.quran.labs.androidquran.common.toolbar.R.id.cab_translate_ayah) {
-        sliderPage =
-          slidingPagerAdapter.getPagePosition(SlidingPagerAdapter.TRANSLATION_PAGE)
-      } else if (itemId == com.quran.labs.androidquran.common.toolbar.R.id.cab_persian_tafsir) {
-        sliderPage =
-          slidingPagerAdapter.getPagePositionForOrder(SlidingPagerAdapter.PERSIAN_TAFSIR_PAGE)
-      } else if (itemId == com.quran.labs.androidquran.common.toolbar.R.id.cab_play_from_here) {
+  private fun onAyahMenuAction(action: AyahMenuAction) {
+    when (action) {
+      is AyahMenuAction.Play -> {
         quranEventLogger.logAudioPlayback(
           QuranEventLogger.AudioPlaybackSource.AYAH,
           currentQariItem(), isDualPages, showingTranslation, isSplitScreen
         )
-        playFromAyah(startSuraAyah.sura, startSuraAyah.ayah)
+        playFromAyah(action.start.sura, action.start.ayah)
         toggleActionBarVisibility(true)
-      } else if (itemId == com.quran.labs.androidquran.common.toolbar.R.id.cab_recite_from_here) {
+      }
+      AyahMenuAction.ShowTranslation -> {
+        showSlider(slidingPagerAdapter.getPagePosition(SlidingPagerAdapter.TRANSLATION_PAGE))
+        return
+      }
+      AyahMenuAction.Recite -> {
         onEndSessionBackCallback.isEnabled = true
         pagerActivityRecitationPresenter.onRecitationPressed()
-      } else if (itemId == com.quran.labs.androidquran.common.toolbar.R.id.cab_share_ayah) {
-        showAyahShareSheet(startSuraAyah, endSuraAyah)
-      } else {
-        return false
       }
-
-      if (sliderPage < 0) {
-        endAyahMode()
-      } else {
-        showSlider(sliderPage)
+      is AyahMenuAction.Copy -> {
+        shareAnalytics.logShare("copy", action.start, action.end)
+        shareAyah(action.start, action.end, isCopy = true)
       }
-      return true
+      is AyahMenuAction.ShareLink -> shareAyahLink(action.start, action.end)
+      is AyahMenuAction.ShareText -> shareAyah(action.start, action.end, isCopy = false)
+      is AyahMenuAction.ShowReadingBookmarks -> showReadingBookmarkSheet(ReadingBookmarkTarget.Ayah(action.ayah))
+      is AyahMenuAction.ShowCollections -> showAyahBookmarkSheet(action.ayah)
+      // Tasnim
+      AyahMenuAction.ShowPersianTafsir -> {
+        showSlider(slidingPagerAdapter.getPagePositionForOrder(SlidingPagerAdapter.PERSIAN_TAFSIR_PAGE))
+        return
+      }
+      is AyahMenuAction.OpenShareSheet -> showAyahShareSheet(action.start, action.end)
     }
+    endAyahMode()
   }
 
   private fun shareAyah(start: SuraAyah, end: SuraAyah, isCopy: Boolean) {
-    val translationNames = lastActivatedLocalTranslations
-    val shareTranslation = showingTranslation && translationNames.isNotEmpty()
-    val quranAyahInfo = if (shareTranslation) {
-      // temporarily required so "lastSelectedTranslationAyah" isn't null
-      // the real solution is to move this sharing logic out of PagerActivity
-      // in the future and avoid this back and forth with the translation fragment.
-
-      updateLocalTranslations(start)
+    val translation = if (showingTranslation && !translations.isNullOrEmpty()) {
+      updateSelectedTranslationAyah(start)
       lastSelectedTranslationAyah
-    } else {
-      null
-    }
+    } else null
 
     scope.launch {
-      val hasArabicDatabase = withContext(Dispatchers.IO) {
-        quranFileUtils.hasArabicSearchDatabase()
-      }
-
-      val canShowUi = canShowUi()
-      if (canShowUi && !hasArabicDatabase) {
-        showGetRequiredFilesDialog()
-      } else if (canShowUi && shareTranslation) {
-        if (quranAyahInfo != null) {
-          val shareText =
-            shareUtil.getShareText(this@PagerActivity, quranAyahInfo, translationNames)
+      val result = ayahSharer.prepareText(this@PagerActivity, start, end, translation)
+      if (!canShowUi()) return@launch
+      when (result) {
+        AyahShareText.MissingDatabase -> showGetRequiredFilesDialog()
+        AyahShareText.Empty -> Unit
+        is AyahShareText.Ready -> {
+          // Tasnim: the mushaf page goes inside the sura label
+          val text = shareUtil.withPageLabel(
+            this@PagerActivity, result.text, start, if (translation != null) null else end
+          )
           if (isCopy) {
-            shareUtil.copyToClipboard(this@PagerActivity, shareText)
+            AyahShareText.Ready(text).copyToClipboard(this@PagerActivity, getString(R.string.app_name))
+            makeText(this@PagerActivity, ShareR.string.ayah_copied_popup, Toast.LENGTH_SHORT).show()
           } else {
-            shareUtil.shareViaIntent(
-              this@PagerActivity,
-              shareText,
-              com.quran.labs.androidquran.common.toolbar.R.string.share_ayah_text
-            )
+            AyahShareText.Ready(text).share(this@PagerActivity)
           }
         }
-      } else if (canShowUi) {
-        compositeDisposable.add(
-          arabicDatabaseUtils
-            .getVerses(start, end)
-            .filter { quranAyahs: List<QuranText?> -> quranAyahs.isNotEmpty() }
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe { quranAyahs: List<QuranText> ->
-              if (!canShowUi()) {
-                return@subscribe
-              }
-              if (isCopy) {
-                shareUtil.copyVerses(this@PagerActivity, quranAyahs)
-              } else {
-                shareUtil.shareVerses(this@PagerActivity, quranAyahs)
-              }
-            })
       }
     }
   }
 
   fun shareAyahLink(start: SuraAyah, end: SuraAyah) {
-    shareUtil.shareAyahLink(this, start, end)
+    // Tasnim: a link to get Tasnim instead of upstream's quran.com link
+    if (canShowUi()) shareUtil.shareAyahLink(this, start, end)
   }
 
   private fun showAyahShareSheet(start: SuraAyah, end: SuraAyah) {
@@ -2721,6 +2633,13 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
 
   private fun showSlider(sliderPage: Int) {
     readingEventPresenterBridge.clearMenuForSelection()
+    if (selectionStart == null && lastAudioRequest == null) {
+      // start from the same ayah as the play button
+      val page = currentPage
+      readingEventPresenter.setDetailsPanelAyah(
+        SuraAyah(quranDisplayData.safelyGetSuraOnPage(page), quranInfo.getFirstAyahOnPage(page))
+      )
+    }
     slidingPager.currentItem = sliderPage
     slidingPanel.showPane()
     // TODO there's got to be a better way than this hack
@@ -2729,14 +2648,6 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     // requestLayout, and only in onLayout does mCanSlide become true.
     // So by posting this later it gives time for onLayout to run.
     handler.post { slidingPanel.expandPane() }
-  }
-
-  private fun updateAyahBookmark(suraAyah: SuraAyah, bookmarked: Boolean) {
-    // Refresh toolbar icon
-    val start = selectionStart
-    if (start != null && start == suraAyah) {
-      ayahToolBar.setBookmarked(bookmarked)
-    }
   }
 
   private fun promptForMultipleChoicePlay(
@@ -2779,10 +2690,12 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       }
       slidingPanel.hidePane()
       readingEventPresenter.onPanelClosed()
+      onClearAyahModeBackCallback.isEnabled = false
     }
 
     override fun onPanelExpanded(panel: View) {
       readingEventPresenter.onPanelOpened()
+      onClearAyahModeBackCallback.isEnabled = true
     }
 
     override fun onPanelAnchored(panel: View) {

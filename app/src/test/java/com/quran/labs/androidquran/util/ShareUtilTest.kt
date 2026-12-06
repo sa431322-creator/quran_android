@@ -56,4 +56,33 @@ class ShareUtilTest {
     assertThat(shareUtil.rangeLabel(context, SuraAyah(2, 286), SuraAyah(3, 3)))
       .isEqualTo("Surah Al-Baqarah: 286 - Surah Āli-ʿImrān: 3")
   }
+
+  @Test
+  fun `the page goes inside the sura label, or after a translation-only reference`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    assertThat(shareUtil.withPageLabel(context, "{ a (1) b (2) }
+[Al-Fatihah: 1-2]", SuraAyah(1, 1), SuraAyah(1, 2)))
+      .isEqualTo("{ a (1) b (2) }
+[Al-Fatihah: 1-2 — صفحه 1]")
+    assertThat(shareUtil.withPageLabel(context, "{ a }
+[ref]
+
+Name:
+text", SuraAyah(2, 5), null))
+      .isEqualTo("{ a }
+[ref — صفحه 2]
+
+Name:
+text")
+    assertThat(shareUtil.withPageLabel(context, "
+
+Name:
+text
+-ref", SuraAyah(1, 1), null))
+      .isEqualTo("
+
+Name:
+text
+-ref — صفحه 1")
+  }
 }

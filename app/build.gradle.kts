@@ -238,7 +238,6 @@ dependencies {
   implementation(project(":common:reading"))
   implementation(project(":common:recitation"))
   implementation(project(":common:search"))
-  implementation(project(":common:toolbar"))
   implementation(project(":common:translation"))
   implementation(project(":common:upgrade"))
   implementation(project(":common:ui:core"))
@@ -246,6 +245,7 @@ dependencies {
   implementation(project(":feature:audio"))
   implementation(project(":feature:audiobar"))
   implementation(project(":feature:ayahbookmark"))
+  implementation(project(":feature:ayahmenu"))
   implementation(project(":feature:pagetheme"))
   implementation(project(":feature:downloadmanager"))
   implementation(project(":feature:library"))
@@ -261,7 +261,9 @@ dependencies {
   }
   implementation(project(":feature:mushaf"))
   implementation(project(":feature:qarilist"))
+  implementation(project(":feature:share"))
   implementation(project(":feature:sync"))
+  implementation(project(":feature:translation"))
 
   // android auto support
   implementation(project(":feature:autoquran"))
@@ -289,6 +291,7 @@ dependencies {
 
   // compose
   implementation(libs.compose.foundation)
+  implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.compose.material3)
   implementation(libs.compose.ui)
   implementation(libs.compose.ui.tooling.preview)

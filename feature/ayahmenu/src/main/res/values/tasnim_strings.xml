@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tasnim strings for the ayah menu -->
+<resources>
+  <string name="tasnim_ayahmenu_persian_tafsir">Persian tafsir</string>
+</resources>

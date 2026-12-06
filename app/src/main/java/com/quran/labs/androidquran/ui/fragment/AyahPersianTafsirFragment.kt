@@ -49,7 +49,7 @@ class AyahPersianTafsirFragment : AyahActionFragment() {
 
   object Provider : AyahActionFragmentProvider {
     override val order = SlidingPagerAdapter.PERSIAN_TAFSIR_PAGE
-    override val iconResId = com.quran.labs.androidquran.common.toolbar.R.drawable.ic_persian_tafsir
+    override val iconResId = R.drawable.ic_persian_tafsir
     override fun newAyahActionFragment() = AyahPersianTafsirFragment()
   }
 
