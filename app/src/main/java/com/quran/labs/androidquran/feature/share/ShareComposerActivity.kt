@@ -15,7 +15,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -39,16 +38,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -236,10 +238,12 @@ class ShareComposerActivity : ComponentActivity() {
       }
     }
 
+    // a Surface, not a background: it also sets the text and icon colour (onSurface),
+    // which otherwise stays black on the dark screen
+    Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxSize()) {
     Column(
       Modifier
         .fillMaxSize()
-        .background(MaterialTheme.colorScheme.surface)
         .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
       Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(4.dp)) {
@@ -319,6 +323,7 @@ class ShareComposerActivity : ComponentActivity() {
         }
         Spacer(Modifier.height(24.dp))
       }
+    }
     }
 
     progress?.let { ExportDialog(it) }
@@ -414,7 +419,12 @@ class ShareComposerActivity : ComponentActivity() {
       Text(stringResource(R.string.tasnim_share_image))
     }
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-      OutlinedButton(onClick = { saveImage() }, enabled = ready, modifier = Modifier.fillMaxWidth()) {
+      OutlinedButton(
+        onClick = { saveImage() },
+        enabled = ready,
+        modifier = Modifier.fillMaxWidth(),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
+      ) {
         Text(stringResource(R.string.tasnim_share_save))
       }
     }
@@ -514,7 +524,9 @@ class ShareComposerActivity : ComponentActivity() {
         FilterChip(
           selected = value == selected,
           onClick = { onSelect(value) },
-          label = { Text(stringResource(label)) }
+          label = { Text(stringResource(label)) },
+          // unselected chips default to the grey onSurfaceVariant: keep every label as bright as the rest
+          colors = FilterChipDefaults.filterChipColors(labelColor = MaterialTheme.colorScheme.onSurface)
         )
       }
     }
