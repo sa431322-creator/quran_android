@@ -20,6 +20,7 @@ import androidx.core.graphics.createBitmap
 import com.quran.data.model.SuraAyah
 import com.quran.labs.androidquran.R
 import com.quran.labs.androidquran.ui.util.TypefaceManager
+import com.quran.labs.androidquran.util.QuranUtils
 
 /**
  * Draws a share card: background photo, the sura name, the ayahs (in the app's
@@ -179,7 +180,7 @@ class ShareCardRenderer(context: Context) {
     bottom = rowTop - 18f
 
     val info = listOfNotNull(
-      content.rangeLabel,
+      infoRange(content, options),
       content.pageLabel.takeIf { options.showPage },
       content.juzLabel.takeIf { options.showJuz }
     ).joinToString("  ·  ")
@@ -319,6 +320,23 @@ class ShareCardRenderer(context: Context) {
       }
     }
     return parts.takeIf { it.isNotEmpty() }?.joinToString(" ")
+  }
+
+  /**
+   * The range for the info line. With the sura name in the header frame it says only the ayah
+   * numbers, so the name is not shown twice; a range across two suras keeps its full label,
+   * since bare numbers would not say which ayah belongs to which sura.
+   */
+  private fun infoRange(content: ShareCardContent, options: ShareCardOptions): String {
+    val first = content.verses.first().suraAyah
+    val last = content.verses.last().suraAyah
+    if (!options.showSuraName || first.sura != last.sura) return content.rangeLabel
+    val from = QuranUtils.getLocalizedNumber(first.ayah)
+    return if (first.ayah == last.ayah) {
+      appContext.getString(R.string.tasnim_share_info_ayah, from)
+    } else {
+      appContext.getString(R.string.tasnim_share_info_ayahs, from, QuranUtils.getLocalizedNumber(last.ayah))
+    }
   }
 
   private fun textPaint(typeface: Typeface, size: Float, color: Int) =

@@ -107,6 +107,9 @@
   <string name="tasnim_share_show">نمایش</string>
   <string name="tasnim_share_text_size">اندازه متن</string>
   <string name="tasnim_share_show_sura">نام سوره</string>
+  <!-- the card's info line when the sura name is already in the header frame -->
+  <string name="tasnim_share_info_ayah">آیه %1$s</string>
+  <string name="tasnim_share_info_ayahs">آیات %1$s-%2$s</string>
   <string name="tasnim_share_show_ayah_numbers">شماره آیه</string>
   <string name="tasnim_share_show_page">شماره صفحه</string>
   <string name="tasnim_share_show_juz">جزء</string>
