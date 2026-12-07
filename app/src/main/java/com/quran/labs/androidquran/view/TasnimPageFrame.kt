@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.text.TextUtils
@@ -52,6 +53,7 @@ class TasnimPageFrame(private val context: Context) {
   private val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
   private val path = Path()
   private val rect = RectF()
+  private val bounds = Rect()
 
   private var night = false
   private var teal = 0
@@ -207,9 +209,13 @@ class TasnimPageFrame(private val context: Context) {
     // between the two buttons
     val left = buttonInset() + buttonSize + gap * 2
     val right = w - buttonInset() - buttonSize - gap * 2
-    val middle = (left + right) / 2f
     val cartoucheH = header * 0.56f
     val joint = dp(26f)
+    // the juz label is short: its cartouche takes what it needs and leaves the sura name the rest
+    val shared = right - left - joint
+    val juzWidth = cartoucheWidth(cartoucheH, juz, labelTypeface, 0.36f)
+      .coerceIn(shared * 0.36f, shared / 2f)
+    val middle = right - juzWidth - joint / 2f
 
     // the ornament strip the cartouches sit on
     ornamentStrip(canvas, left, right, centerY, header * 0.22f)
@@ -298,10 +304,34 @@ class TasnimPageFrame(private val context: Context) {
     if (label.isEmpty()) return
     text.typeface = typeface
     text.color = ink
-    text.textSize = height * textScale * 1.6f
     val available = right - left - point * 2
+    // the inked height, harakat and shadda included, has to stay inside the plaque's outline
+    val maxInk = height - dp(2.2f) * 2 - dp(3f)
+    val fullSize = height * textScale * 1.6f
+    text.textSize = fullSize
+    // shrink the label to fit the plaque, both ways, before falling back to an ellipsis
+    text.getTextBounds(label, 0, label.length, bounds)
+    val scale = minOf(
+      1f,
+      available / text.measureText(label).coerceAtLeast(1f),
+      maxInk / bounds.height().coerceAtLeast(1).toFloat()
+    )
+    text.textSize = maxOf(fullSize * scale, fullSize * MIN_TEXT_SCALE)
     val shown = TextUtils.ellipsize(label, text, available, TextUtils.TruncateAt.END).toString()
-    val fm = text.fontMetrics
-    canvas.drawText(shown, (left + right) / 2f, centerY - (fm.ascent + fm.descent) / 2f, text)
+    // centered on its ink rather than the font's ascent, so tall marks don't push it out the top
+    text.getTextBounds(shown, 0, shown.length, bounds)
+    canvas.drawText(shown, (left + right) / 2f, centerY - bounds.exactCenterY(), text)
+  }
+
+  /** How wide a cartouche must be to show [label] at full size (pointed ends included). */
+  private fun cartoucheWidth(height: Float, label: String, typeface: Typeface?, textScale: Float): Float {
+    text.typeface = typeface
+    text.textSize = height * textScale * 1.6f
+    return text.measureText(label) + height * 0.42f * 2 + dp(10f)
+  }
+
+  private companion object {
+    /** The smallest a label is shrunk to, against its full size, before it is ellipsized. */
+    const val MIN_TEXT_SCALE = 0.6f
   }
 }
