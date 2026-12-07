@@ -120,8 +120,8 @@ class ShareContentLoader @Inject constructor(
       pageLabel = pageLabel(start, end),
       juzLabel = juzLabel(start),
       tafsirSourceName = when (source) {
-        null -> null
-        TafsirSource.Persian -> appContext.getString(R.string.tasnim_share_persian_tafsir)
+        // the Persian tafsir is the app's own: no source label under it
+        null, TafsirSource.Persian -> null
         is TafsirSource.Translation -> source.name
       },
       downloadLink = downloadLink()

@@ -98,7 +98,6 @@
   <string name="tasnim_share_with_audio_hint">آیه همراه با تلاوت قاری</string>
   <!-- Ayah share composer -->
   <string name="tasnim_share_composer_title">اشتراک‌گذاری آیه</string>
-  <string name="tasnim_share_persian_tafsir">تفسیر فارسی</string>
   <string name="tasnim_share_juz">جزء %1$s</string>
   <string name="tasnim_share_size">اندازه</string>
   <string name="tasnim_share_size_square">مربع</string>
