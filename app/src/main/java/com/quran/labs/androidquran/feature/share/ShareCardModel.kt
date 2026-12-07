@@ -32,6 +32,8 @@ data class ShareCardOptions(
   val showJuz: Boolean = true,
   val showTafsir: Boolean = false,
   val tafsirKey: String = TafsirSource.Persian.key,
+  /** the reader's text size: scales the ayah and tafsir text (1 = the card's own size) */
+  val textScale: Float = 1f,
   /** videos: a drifting light and a fade between ayahs */
   val videoMotion: Boolean = true,
   /** videos: every ayah on one card, the one being recited in full color and the rest dimmed */

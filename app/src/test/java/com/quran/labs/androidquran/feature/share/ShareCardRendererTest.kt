@@ -63,6 +63,17 @@ class ShareCardRendererTest {
   }
 
   @Test
+  fun `the reader's text size scales a short ayah`() {
+    val renderer = ShareCardRenderer(context)
+    val short = content(1, null).let { it.copy(verses = it.verses.map { v -> v.copy(arabic = "ٱلۡحَمۡدُ لِلَّهِ") }) }
+    val normal = renderer.arabicSizeFor(short, ShareCardOptions(), null)
+    val bigger = renderer.arabicSizeFor(short, ShareCardOptions(textScale = 1.5f), null)
+    val smaller = renderer.arabicSizeFor(short, ShareCardOptions(textScale = 0.7f), null)
+    assertThat(bigger).isGreaterThan(normal)
+    assertThat(smaller).isLessThan(normal)
+  }
+
+  @Test
   fun `panel backgrounds come after the built-in photos and keep their place by id`() {
     val dir = java.nio.file.Files.createTempDirectory("bg").toFile()
     try {

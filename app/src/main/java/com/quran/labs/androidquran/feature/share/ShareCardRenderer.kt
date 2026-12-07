@@ -202,8 +202,9 @@ class ShareCardRenderer(context: Context) {
     val tafsirWidth = (contentWidth - 2 * panelPadding).toInt()
 
     // taller cards have room for bigger text; long passages shrink from here until they fit
-    var arabicSize = fixedArabicSize ?: (80f * h / 1080f).coerceIn(80f, 110f)
-    var tafsirSize = 34f
+    // the reader's text size scales both; long passages still shrink until they fit
+    var arabicSize = fixedArabicSize ?: ((80f * h / 1080f).coerceIn(80f, 110f) * options.textScale)
+    var tafsirSize = 34f * options.textScale
     var arabicLayout: StaticLayout
     var tafsirLayout: StaticLayout? = null
     var sourceLayout: StaticLayout? = null

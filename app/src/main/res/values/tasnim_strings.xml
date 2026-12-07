@@ -105,6 +105,7 @@
   <string name="tasnim_share_size_story">استوری</string>
   <string name="tasnim_share_background">پس‌زمینه</string>
   <string name="tasnim_share_show">نمایش</string>
+  <string name="tasnim_share_text_size">اندازه متن</string>
   <string name="tasnim_share_show_sura">نام سوره</string>
   <string name="tasnim_share_show_ayah_numbers">شماره آیه</string>
   <string name="tasnim_share_show_page">شماره صفحه</string>

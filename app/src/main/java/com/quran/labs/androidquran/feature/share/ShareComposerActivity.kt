@@ -50,6 +50,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -89,6 +90,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 import timber.log.Timber
 import java.io.File
 
@@ -288,6 +290,9 @@ class ShareComposerActivity : ComponentActivity() {
 
           SectionTitle(R.string.tasnim_share_background)
           BackgroundPicker()
+
+          SectionTitle(R.string.tasnim_share_text_size)
+          TextSizeSlider()
         }
 
         if (mode == ShareMode.AUDIO) Spacer(Modifier.height(8.dp)) else SectionTitle(R.string.tasnim_share_show)
@@ -529,6 +534,33 @@ class ShareComposerActivity : ComponentActivity() {
           colors = FilterChipDefaults.filterChipColors(labelColor = MaterialTheme.colorScheme.onSurface)
         )
       }
+    }
+  }
+
+  /** The ayah and tafsir text size, in steps of 10% from [MIN_TEXT_SCALE] to [MAX_TEXT_SCALE]. */
+  @Composable
+  private fun TextSizeSlider() {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      Text("آ", style = MaterialTheme.typography.bodySmall)
+      Slider(
+        value = options.textScale,
+        onValueChange = { value ->
+          // the slider snaps to its steps; round so the saved value is exact
+          val snapped = (value * 10).roundToInt() / 10f
+          if (snapped != options.textScale) updateOptions(options.copy(textScale = snapped))
+        },
+        valueRange = MIN_TEXT_SCALE..MAX_TEXT_SCALE,
+        steps = ((MAX_TEXT_SCALE - MIN_TEXT_SCALE) * 10).roundToInt() - 1,
+        modifier = Modifier
+          .weight(1f)
+          .padding(horizontal = 8.dp)
+      )
+      Text("آ", style = MaterialTheme.typography.titleLarge)
+      Text(
+        QuranUtils.getLocalizedNumber((options.textScale * 100).roundToInt()) + "٪",
+        style = MaterialTheme.typography.bodyMedium,
+        modifier = Modifier.padding(start = 12.dp)
+      )
     }
   }
 
@@ -801,6 +833,7 @@ class ShareComposerActivity : ComponentActivity() {
       showJuz = prefs.getBoolean(KEY_JUZ, defaults.showJuz),
       showTafsir = prefs.getBoolean(KEY_TAFSIR, defaults.showTafsir),
       tafsirKey = prefs.getString(KEY_TAFSIR_SOURCE, null) ?: defaults.tafsirKey,
+      textScale = prefs.getFloat(KEY_TEXT_SCALE, defaults.textScale).coerceIn(MIN_TEXT_SCALE, MAX_TEXT_SCALE),
       videoMotion = prefs.getBoolean(KEY_VIDEO_MOTION, defaults.videoMotion),
       videoAllAyahs = prefs.getBoolean(KEY_VIDEO_ALL_AYAHS, defaults.videoAllAyahs)
     )
@@ -829,6 +862,7 @@ class ShareComposerActivity : ComponentActivity() {
       putBoolean(KEY_JUZ, options.showJuz)
       putBoolean(KEY_TAFSIR, options.showTafsir)
       putString(KEY_TAFSIR_SOURCE, options.tafsirKey)
+      putFloat(KEY_TEXT_SCALE, options.textScale)
       putBoolean(KEY_VIDEO_MOTION, options.videoMotion)
       putBoolean(KEY_VIDEO_ALL_AYAHS, options.videoAllAyahs)
     }
@@ -855,6 +889,9 @@ class ShareComposerActivity : ComponentActivity() {
     private const val KEY_TAFSIR_SOURCE = "tafsir_source"
     private const val KEY_VIDEO_MOTION = "video_motion"
     private const val KEY_VIDEO_ALL_AYAHS = "video_all_ayahs"
+    private const val KEY_TEXT_SCALE = "text_scale"
+    private const val MIN_TEXT_SCALE = 0.7f
+    private const val MAX_TEXT_SCALE = 1.5f
 
     private const val PREVIEW_SCALE = 0.5f
     /** the most ayahs the + button builds a card from; past this the text gets too small to read */
