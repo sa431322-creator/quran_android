@@ -95,7 +95,9 @@ class QuranTextPageLayout(
       suraHeaderName = { sura -> quranDisplayData.getSuraName(context, sura, true) },
       selectedAyah = highlights.keysOf(HighlightTypes.SELECTION).firstOrNull(),
       recitedAyah = highlights.keysOf(HighlightTypes.AUDIO).firstOrNull(),
-      highlights = highlights.otherColors(::colorOf),
+      // every ayah of a selected range, not just its first
+      highlights = highlights.otherColors(::colorOf) +
+        highlights.keysOf(HighlightTypes.SELECTION).associateWith { style.selection },
       onTap = {},
       hits = hits,
       onGesture = ::onGesture,
@@ -123,6 +125,8 @@ class QuranTextPageLayout(
       MushafGesture.TAP -> AyahSelectedListener.EventType.SINGLE_TAP
       MushafGesture.DOUBLE_TAP -> AyahSelectedListener.EventType.DOUBLE_TAP
       MushafGesture.LONG_PRESS -> AyahSelectedListener.EventType.LONG_PRESS
+      MushafGesture.LONG_PRESS_DRAG -> AyahSelectedListener.EventType.LONG_PRESS_DRAG
+      MushafGesture.LONG_PRESS_END -> AyahSelectedListener.EventType.LONG_PRESS_END
     }
     val local = if (window.isSpecified) toLocal(window) else Offset(-1f, -1f)
     val time = SystemClock.uptimeMillis()
