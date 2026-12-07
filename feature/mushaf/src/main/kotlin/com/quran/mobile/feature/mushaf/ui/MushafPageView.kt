@@ -10,6 +10,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -180,8 +181,11 @@ data class MushafPageMetrics(
   val scrolls: Boolean
 )
 
-/** A touch on a page, reported with its point in window coordinates. */
-enum class MushafGesture { TAP, DOUBLE_TAP, LONG_PRESS }
+/**
+ * A touch on a page, reported with its point in window coordinates. A [LONG_PRESS] is followed by
+ * any [LONG_PRESS_DRAG]s while the finger moves, then one [LONG_PRESS_END] when it lifts.
+ */
+enum class MushafGesture { TAP, DOUBLE_TAP, LONG_PRESS, LONG_PRESS_DRAG, LONG_PRESS_END }
 
 @Composable
 fun MushafPageView(
@@ -218,6 +222,8 @@ fun MushafPageView(
   val handledAbove = onGesture != null
   val currentOnGesture by rememberUpdatedState(onGesture)
   var root by remember { mutableStateOf<LayoutCoordinates?>(null) }
+  // a long press drag selects ayat; the page (scrolling in landscape) must not take the drag
+  var isSelecting by remember { mutableStateOf(false) }
   fun report(gesture: MushafGesture, local: Offset) {
     val coordinates = root?.takeIf { it.isAttached } ?: return
     currentOnGesture?.invoke(gesture, coordinates.localToWindow(local))
@@ -233,7 +239,32 @@ fun MushafPageView(
               detectTapGestures(
                 onTap = { report(MushafGesture.TAP, it) },
                 onDoubleTap = { report(MushafGesture.DOUBLE_TAP, it) },
-                onLongPress = { report(MushafGesture.LONG_PRESS, it) }
+                // reported below, with the drag that may follow; set so a long press isn't a tap
+                onLongPress = {}
+              )
+            }
+            // after the tap detector, so it sees each touch first: a long press, the finger
+            // moving on to more ayat, and the lift (the reader shows the ayah menu on the lift)
+            .pointerInput(Unit) {
+              var last = Offset.Zero
+              detectDragGesturesAfterLongPress(
+                onDragStart = {
+                  last = it
+                  isSelecting = true
+                  report(MushafGesture.LONG_PRESS, it)
+                },
+                onDrag = { change, _ ->
+                  last = change.position
+                  report(MushafGesture.LONG_PRESS_DRAG, last)
+                },
+                onDragEnd = {
+                  isSelecting = false
+                  report(MushafGesture.LONG_PRESS_END, last)
+                },
+                onDragCancel = {
+                  isSelecting = false
+                  report(MushafGesture.LONG_PRESS_END, last)
+                }
               )
             }
         } else {
@@ -288,7 +319,7 @@ fun MushafPageView(
           .weight(1f)
           .width(with(density) { columnWidthPx.toDp() })
           .align(Alignment.CenterHorizontally)
-          .then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier.fillMaxHeight()),
+          .then(if (scrolls) Modifier.verticalScroll(rememberScrollState(), enabled = !isSelecting) else Modifier.fillMaxHeight()),
         verticalArrangement = if (page.isOpening) Arrangement.Center else Arrangement.Top
       ) {
         page.lines.forEachIndexed { index, line ->
@@ -535,8 +566,11 @@ private fun PageLine(
         for (word in placed.lefts.indices) {
           val key = ayahs.getOrNull(word) ?: continue
           val color = colorFor(key) ?: continue
-          // words run right to left, so the next word is on the left; cover the gap up to it
-          val left = if (ayahs.getOrNull(word + 1) == key) placed.rights[word + 1] else placed.lefts[word]
+          // words run right to left, so the next word is on the left; cover the gap up to it when
+          // it has the same color (the same ayah, or the next ayah of a selected range)
+          val next = ayahs.getOrNull(word + 1)
+          val joins = next == key || (next != null && colorFor(next) == color)
+          val left = if (joins) placed.rights[word + 1] else placed.lefts[word]
           drawRect(color = color, topLeft = Offset(left, 0f), size = Size(placed.rights[word] - left, size.height))
         }
       }
