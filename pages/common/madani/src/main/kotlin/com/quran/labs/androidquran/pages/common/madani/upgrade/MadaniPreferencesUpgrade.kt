@@ -1,9 +1,6 @@
 package com.quran.labs.androidquran.pages.common.madani.upgrade
 
 import android.content.Context
-import android.preference.PreferenceManager
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.os.LocaleListCompat
 import com.quran.common.upgrade.PreferencesUpgrade
 import com.quran.data.dao.Settings
 import dev.zacsweers.metro.Inject
@@ -17,14 +14,7 @@ class MadaniPreferencesUpgrade @Inject constructor(private val settings: Setting
 
   override fun upgrade(context: Context, from: Int, to: Int): Boolean {
     scope.launch(Dispatchers.Main.immediate) {
-      if (from <= 3460) {
-        val prefs = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
-        if (prefs.getBoolean("useArabicNames", false)) {
-          val appLocale: LocaleListCompat = LocaleListCompat.forLanguageTags("ar-EG")
-          AppCompatDelegate.setApplicationLocales(appLocale)
-        }
-      }
-
+      // Tasnim: the old "Arabic mode" migration is gone; the interface is Persian only.
       if (from <= 3441) {
         settings.setAyahTextSize(settings.translationTextSize())
       }

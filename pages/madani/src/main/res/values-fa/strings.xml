@@ -8,4 +8,16 @@
   <string name="madani_v2_images_description">مصحف مدینه به صورت تصویر صفحه‌ها؛ یک بار دانلود می‌شود.</string>
   <string name="indopak_title">مصحف هندی (متنی)</string>
   <string name="indopak_description">مصحف هندی ۱۵ سطری، با خط نستعلیق هندی. آزمایشی.</string>
+  <string name="new_madani_title">مصحف مدینه (۱۴۲۱)</string>
+  <string name="new_madani_description">رسم‌الخط مدنی جدید ۱۴۲۱، از مجمع ملک فهد.</string>
+  <string name="newer_new_madani_title">مصحف مدینه (۱۴۴۰)</string>
+  <string name="newer_new_madani_description">رسم‌الخط مدنی ۱۴۴۰، از مجمع ملک فهد.</string>
+  <string name="newer_new_madani_lines_title">مصحف مدینه (۱۴۳۹) - مناسب صفحه‌نمایش‌های بزرگ</string>
+  <string name="newer_new_madani_lines_description">رسم‌الخط مدنی ۱۴۳۹، از مجمع ملک فهد.</string>
+  <string name="madani_1441_lines_title">مصحف مدینه (۱۴۴۱) - مناسب صفحه‌نمایش‌های بزرگ</string>
+  <string name="madani_1441_lines_description">رسم‌الخط مدنی ۱۴۴۱، از مجمع ملک فهد.</string>
+  <string name="shemerly_title">مصحف شمرلی</string>
+  <string name="shemerly_description">مصحف چاپ شمرلی، رایج در مصر و چند کشور دیگر.</string>
+  <string name="tajweed_title">مصحف تجوید</string>
+  <string name="tajweed_description">مصحف با رنگ‌بندی تجوید.</string>
 </resources>

@@ -116,4 +116,120 @@
     <item>الفلق</item>
     <item>الناس</item>
   </string-array>
+  <string-array name="sura_names_translation">
+    <item>گشایش</item>
+    <item>گاو</item>
+    <item>خاندان عمران</item>
+    <item>زنان</item>
+    <item>سفرهٔ گسترده</item>
+    <item>چهارپایان</item>
+    <item>بلندی‌ها</item>
+    <item>غنیمت‌های جنگی</item>
+    <item>توبه</item>
+    <item>یونس</item>
+    <item>هود پیامبر</item>
+    <item>یوسف پیامبر</item>
+    <item>رعد و برق</item>
+    <item>ابراهیم</item>
+    <item>سرزمین حِجر</item>
+    <item>زنبور عسل</item>
+    <item>سفر شبانه</item>
+    <item>غار</item>
+    <item>مریم</item>
+    <item>طه</item>
+    <item>پیامبران</item>
+    <item>حج</item>
+    <item>مؤمنان</item>
+    <item>نور</item>
+    <item>جداکنندهٔ حق از باطل</item>
+    <item>شاعران</item>
+    <item>مورچگان</item>
+    <item>داستان</item>
+    <item>عنکبوت</item>
+    <item>رومیان</item>
+    <item>لقمان</item>
+    <item>سجده</item>
+    <item>گروه‌های هم‌پیمان</item>
+    <item>سبأ</item>
+    <item>پدیدآورندهٔ آفرینش</item>
+    <item>یس</item>
+    <item>صف‌بستگان</item>
+    <item>حرف «ص»</item>
+    <item>دسته‌ها</item>
+    <item>آمرزنده</item>
+    <item>به‌روشنی بیان‌شده</item>
+    <item>مشورت</item>
+    <item>زیورهای زرین</item>
+    <item>دود</item>
+    <item>زانوزده</item>
+    <item>تپه‌های شنی</item>
+    <item>محمد صلی‌الله‌علیه‌وسلم</item>
+    <item>پیروزی</item>
+    <item>حجره‌ها</item>
+    <item>حرف «ق»</item>
+    <item>بادهای پراکننده</item>
+    <item>کوه طور</item>
+    <item>ستاره</item>
+    <item>ماه</item>
+    <item>بسیار بخشنده</item>
+    <item>رویداد بزرگ</item>
+    <item>آهن</item>
+    <item>زن گفتگوکننده</item>
+    <item>گردآوری</item>
+    <item>زن آزموده‌شده</item>
+    <item>صف</item>
+    <item>جمعه</item>
+    <item>منافقان</item>
+    <item>زیان و سود متقابل</item>
+    <item>طلاق</item>
+    <item>حرام‌کردن</item>
+    <item>فرمانروایی</item>
+    <item>قلم</item>
+    <item>رویداد حتمی</item>
+    <item>راه‌های بالا رفتن</item>
+    <item>نوح</item>
+    <item>جن</item>
+    <item>جامه به خود پیچیده</item>
+    <item>ردا بر سر کشیده</item>
+    <item>رستاخیز</item>
+    <item>انسان</item>
+    <item>فرستادگان</item>
+    <item>خبر بزرگ</item>
+    <item>بیرون‌کشندگان</item>
+    <item>چهره درهم کشید</item>
+    <item>درهم پیچیدن و بی‌فروغ شدن</item>
+    <item>شکافته شدن</item>
+    <item>کم‌فروشان</item>
+    <item>از هم شکافتن</item>
+    <item>برج‌ها</item>
+    <item>کوبندهٔ شب</item>
+    <item>بسیار والا</item>
+    <item>رویداد فراگیر</item>
+    <item>سپیده‌دم</item>
+    <item>شهر</item>
+    <item>خورشید</item>
+    <item>شب</item>
+    <item>چاشتگاه</item>
+    <item>گشایش سینه</item>
+    <item>انجیر</item>
+    <item>خون بسته</item>
+    <item>شب قدر</item>
+    <item>دلیل روشن</item>
+    <item>زلزله</item>
+    <item>اسبان دونده</item>
+    <item>کوبنده</item>
+    <item>افزون‌خواهی</item>
+    <item>زمان</item>
+    <item>عیب‌جو</item>
+    <item>فیل</item>
+    <item>قریش</item>
+    <item>نیکی‌های کوچک</item>
+    <item>خیر فراوان</item>
+    <item>کافران</item>
+    <item>یاری</item>
+    <item>ریسمان لیف خرما</item>
+    <item>اخلاص</item>
+    <item>سپیده‌دم</item>
+    <item>مردم</item>
+  </string-array>
 </resources>

@@ -11,14 +11,10 @@ import android.text.TextUtils
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.ActivityCompat
 import androidx.core.app.ActivityCompat.OnRequestPermissionsResultCallback
 import androidx.core.content.ContextCompat
-import androidx.core.content.edit
-import androidx.core.os.LocaleListCompat
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
-import androidx.preference.PreferenceManager
 import androidx.work.WorkManager
 import com.quran.common.upgrade.PreferencesUpgrade
 import com.quran.data.model.Page
@@ -107,20 +103,6 @@ class QuranDataActivity : AppCompatActivity(), SimpleDownloadListener, OnRequest
       AnnouncementActivity.markSeen(quranSettings)
     }
     quranSettings.upgradePreferences(preferencesUpgrade)
-    applyDefaultPersianLocale()
-  }
-
-  /**
-   * Tasnim is built for Persian speakers: on the first run, if no app language was chosen,
-   * use Persian (which also gives Persian digits). Runs once, so a later choice is kept.
-   */
-  private fun applyDefaultPersianLocale() {
-    val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-    if (prefs.getBoolean(PREF_TASNIM_DEFAULT_LOCALE_APPLIED, false)) return
-    prefs.edit { putBoolean(PREF_TASNIM_DEFAULT_LOCALE_APPLIED, true) }
-    if (AppCompatDelegate.getApplicationLocales().isEmpty) {
-      AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("fa"))
-    }
   }
 
   override fun onResume() {
@@ -578,7 +560,6 @@ class QuranDataActivity : AppCompatActivity(), SimpleDownloadListener, OnRequest
   }
 
   companion object {
-    private const val PREF_TASNIM_DEFAULT_LOCALE_APPLIED = "tasnimDefaultLocaleApplied"
     const val ACTION_OPEN_PAGE = "com.quran.labs.androidquran.open_page"
     const val PAGES_DOWNLOAD_KEY = "PAGES_DOWNLOAD_KEY"
     private const val REQUEST_POST_NOTIFICATION_PERMISSIONS = 1

@@ -9,15 +9,6 @@
       android:title="@string/prefs_category_display_settings"
       app:iconSpaceReserved="false">
 
-    <CheckBoxPreference
-        android:defaultValue="false"
-        android:disableDependentsState="false"
-        android:key="@string/use_arabic_names"
-        android:persistent="false"
-        android:summary="@string/prefs_use_arabic_summary_on"
-        android:title="@string/prefs_use_arabic_title"
-        app:iconSpaceReserved="false"/>
-
     <androidx.preference.ListPreference
         android:defaultValue="default"
         android:dialogTitle="@string/appearance"

@@ -5,12 +5,9 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.os.LocaleListCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updateLayoutParams
-import androidx.preference.CheckBoxPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceGroup
@@ -23,7 +20,6 @@ import com.quran.labs.androidquran.pageselect.PageSelectActivity
 import com.quran.labs.androidquran.ui.TranslationManagerActivity
 import com.quran.labs.androidquran.util.OrientationLockUtils
 import com.quran.labs.androidquran.util.QuranSettings
-import com.quran.labs.androidquran.util.QuranUtils
 import com.quran.labs.androidquran.util.ThemeUtil
 import com.quran.mobile.di.ExtraPreferencesProvider
 import com.quran.mobile.feature.downloadmanager.AudioManagerActivity
@@ -49,26 +45,6 @@ class QuranSettingsFragment : PreferenceFragmentCompat() {
 
     if (!OrientationLockUtils.isOrientationLockSupported(resources.configuration)) {
       hideUnsupportedOrientationPreferences()
-    }
-
-    // handle Arabic names preference
-    val arabicPref: Preference? = findPreference(ARABIC_KEY)
-    if (arabicPref is CheckBoxPreference) {
-      arabicPref.isChecked = isCurrentlyArabic()
-    }
-
-    arabicPref?.setOnPreferenceClickListener {
-      val localeList = if (isCurrentlyArabic()) {
-        val locales = LocaleListCompat.getDefault()
-        val tags = locales.toLanguageTags().split(",")
-          .filter { it != "ar" && !it.startsWith("ar-") }
-        val tagString = tags.joinToString(",").ifEmpty { "en" }
-        LocaleListCompat.forLanguageTags(tagString)
-      } else {
-        LocaleListCompat.forLanguageTags("ar-EG")
-      }
-      AppCompatDelegate.setApplicationLocales(localeList)
-      true
     }
 
     // handle theme preference
@@ -169,11 +145,6 @@ class QuranSettingsFragment : PreferenceFragmentCompat() {
       pageThemeSummary(requireContext(), QuranSettings.getInstance(requireContext()))
   }
 
-  private fun isCurrentlyArabic(): Boolean {
-    val locale = QuranUtils.getCurrentLocale()
-    return locale.language == "ar"
-  }
-
   private fun hideUnsupportedOrientationPreferences() {
     val displayPrefs = findPreference<PreferenceGroup>(getString(R.string.prefs_display_category_key))
     val lockOrientationPref = findPreference<Preference>(Constants.PREF_LOCK_ORIENTATION)
@@ -185,9 +156,5 @@ class QuranSettingsFragment : PreferenceFragmentCompat() {
     if (displayPrefs != null && landscapeOrientationPref != null) {
       displayPrefs.removePreference(landscapeOrientationPref)
     }
-  }
-
-  companion object {
-    private const val ARABIC_KEY = "useArabicNames"
   }
 }

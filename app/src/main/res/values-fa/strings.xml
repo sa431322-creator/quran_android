@@ -322,4 +322,5 @@
   <string name="prefs_export_csv_title">خروجی CSV</string>
   <string name="prefs_megabytes_int">%1$d مگابایت</string>
   <string name="search_key">دکمه جستجو را بفشارید</string>
+  <string name="tag_save_error">تغییر نام این مجموعه ممکن نشد. شاید دیگر در دسترس نباشد.</string>
 </resources>

@@ -40,6 +40,7 @@ open class QuranApplication : Application(), QuranApplicationComponentProvider, 
 
   override fun onCreate() {
     super.onCreate()
+    TasnimPersianLocale.install(this)
     setupTimber()
     applicationComponent = initializeInjector()
     applicationComponent.inject(this)

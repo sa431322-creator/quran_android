@@ -46,14 +46,9 @@ android {
   buildFeatures.resValues = true
 
   androidResources {
-    // Indonesian is still in instead of id due to https://issuetracker.google.com/issues/36911507
+    // Tasnim: the interface is Persian only, so only Persian translations are packaged.
     @Suppress("UnstableApiUsage")
-    localeFilters += listOf(
-      "ar", "az", "bg", "bn", "bs", "cs", "da", "de", "el", "es", "et", "fa",
-      "fi", "fr", "hi", "hr", "hu", "in", "it", "ja", "kk", "ko", "ku", "lt",
-      "lv", "ms", "nl", "pl", "ps", "pt", "ro", "ru", "sk", "sl", "sq", "sr",
-      "sv", "th", "tr", "ug", "uk", "ur", "uz", "vi", "zh"
-    )
+    localeFilters += listOf("fa")
   }
 
   dependenciesInfo {
