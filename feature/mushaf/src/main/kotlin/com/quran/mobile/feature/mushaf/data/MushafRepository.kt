@@ -33,7 +33,9 @@ enum class MushafEdition(
   /** the basmala row's text in the edition's own font; null for the Uthmani basmala font */
   val basmala: String? = null,
   /** how its lines are sized and justified */
-  val lineMetrics: MushafLineMetrics = MushafLineMetrics.QPC
+  val lineMetrics: MushafLineMetrics = MushafLineMetrics.QPC,
+  /** how its page around the text is drawn */
+  val design: MushafPageDesign = MushafPageDesign.TASNIM
 ) {
   /** QPC V4 (1441H) with tajweed colors */
   TAJWEED_V4(
@@ -63,8 +65,21 @@ enum class MushafEdition(
     bundledFont = "mushaf/indopak/font.ttf",
     bundledFontFile = "indopak-nastaleeq-hanafi-4.2.2.ttf",
     basmala = "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ",
-    lineMetrics = MushafLineMetrics.INDOPAK
+    lineMetrics = MushafLineMetrics.INDOPAK,
+    design = MushafPageDesign.INDOPAK_PRINT
   )
+}
+
+/** How a page is drawn around its text. */
+enum class MushafPageDesign {
+  /** Tasnim's own: a teal and gilt band for a sura's header, gilt medallions for ayah ends */
+  TASNIM,
+
+  /**
+   * The IndoPak print's: its lines ruled off from each other inside a plain border, a sura's
+   * name written in its row, and the font's own ring with the ayah's number at an ayah's end.
+   */
+  INDOPAK_PRINT
 }
 
 /**

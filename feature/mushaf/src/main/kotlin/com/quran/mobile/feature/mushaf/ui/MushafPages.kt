@@ -101,7 +101,8 @@ fun MushafFontPage(
       onGesture = onGesture,
       showLabels = showLabels,
       lineMetrics = repository.edition.lineMetrics,
-      basmalaText = repository.edition.basmala
+      basmalaText = repository.edition.basmala,
+      design = repository.edition.design
     )
     FontState.Loading -> PageMessage(
       stringResource(R.string.mushaf_loading),

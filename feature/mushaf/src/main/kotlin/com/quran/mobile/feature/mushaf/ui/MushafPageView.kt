@@ -47,6 +47,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -59,6 +61,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.quran.mobile.feature.mushaf.data.MushafPageDesign
 import com.quran.mobile.feature.mushaf.data.MUSHAF_LINES_PER_PAGE
 import com.quran.mobile.feature.mushaf.data.MushafLine
 import com.quran.mobile.feature.mushaf.data.MushafLineMetrics
@@ -213,8 +216,11 @@ fun MushafPageView(
   /** how the edition's lines are sized and justified */
   lineMetrics: MushafLineMetrics = MushafLineMetrics.QPC,
   /** the basmala row's text in [basmalaFont]; null for the Uthmani basmala */
-  basmalaText: String? = null
+  basmalaText: String? = null,
+  /** how the page around the text is drawn */
+  design: MushafPageDesign = MushafPageDesign.TASNIM
 ) {
+  val print = design == MushafPageDesign.INDOPAK_PRINT
   // each text line's words and position, to find all of a long-pressed ayah's words
   val pageHits = hits ?: remember { MushafPageHits() }
   val lines = remember(page.page, pageHits) { pageHits.lines.also { it.clear() } }
@@ -314,16 +320,44 @@ fun MushafPageView(
           startStyle = labelStyle.copy(fontFamily = style.titleFont, fontSize = labelStyle.fontSize * 1.3f)
         )
       }
+      // the print's rules: a plain border around the lines, a hairline between each two rows
+      val rule = style.ink.copy(alpha = style.ink.alpha * 0.55f)
+      val lastRow = page.lines.lastIndex
       Column(
         modifier = Modifier
           .weight(1f)
           .width(with(density) { columnWidthPx.toDp() })
           .align(Alignment.CenterHorizontally)
+          .then(
+            if (print) {
+              // around the text column, a little outside it, so the lines never touch it
+              Modifier.drawBehind {
+                val out = PRINT_MARGIN.toPx()
+                val stroke = PRINT_BORDER.toPx()
+                drawRect(
+                  rule, Offset(-out, 0f), Size(size.width + 2 * out, size.height),
+                  style = Stroke(stroke)
+                )
+              }
+            } else {
+              Modifier
+            }
+          )
           .then(if (scrolls) Modifier.verticalScroll(rememberScrollState(), enabled = !isSelecting) else Modifier.fillMaxHeight()),
         verticalArrangement = if (page.isOpening) Arrangement.Center else Arrangement.Top
       ) {
         page.lines.forEachIndexed { index, line ->
-          val rowModifier = Modifier.fillMaxWidth().height(rowHeight)
+          val rowModifier = Modifier.fillMaxWidth().height(rowHeight).then(
+            if (print && index < lastRow) {
+              Modifier.drawBehind {
+                val y = size.height - PRINT_RULE.toPx() / 2
+                val out = PRINT_MARGIN.toPx()
+                drawLine(rule, Offset(-out, y), Offset(size.width + out, y), PRINT_RULE.toPx())
+              }
+            } else {
+              Modifier
+            }
+          )
           when (line) {
             is MushafLine.Text -> PageLine(
               index = index,
@@ -339,6 +373,7 @@ fun MushafPageView(
               markerFont = style.headerFont, // plain digits: the Uthmani face draws its own ayah ornament around them
               centered = page.isOpening,
               lineMetrics = lineMetrics,
+              fontMarkers = print,
               colorFor = { key ->
                 when (key) {
                   selectedAyah -> style.selection
@@ -351,12 +386,21 @@ fun MushafPageView(
               handledAbove = handledAbove,
               modifier = rowModifier
             )
-            is MushafLine.SuraHeader -> SuraHeader(
-              name = suraHeaderName(line.sura),
-              style = style,
-              rowHeight = rowHeight,
-              modifier = rowModifier.tapToToggle(onTap, handledAbove)
-            )
+            is MushafLine.SuraHeader -> if (print) {
+              PrintSuraHeader(
+                name = suraHeaderName(line.sura),
+                style = style,
+                rowHeight = rowHeight,
+                modifier = rowModifier.tapToToggle(onTap, handledAbove)
+              )
+            } else {
+              SuraHeader(
+                name = suraHeaderName(line.sura),
+                style = style,
+                rowHeight = rowHeight,
+                modifier = rowModifier.tapToToggle(onTap, handledAbove)
+              )
+            }
             MushafLine.Basmala -> Basmala(basmalaFont, fontPx, rowModifier.tapToToggle(onTap, handledAbove), style.ink, basmalaText ?: BASMALA)
             MushafLine.Blank -> Box(rowModifier.tapToToggle(onTap, handledAbove))
           }
@@ -371,6 +415,10 @@ fun MushafPageView(
 }
 
 private val PAGE_PADDING_HORIZONTAL = 14.dp
+private val PRINT_BORDER = 1.dp
+/** how far the print's border stands out from the text column, inside the page's own padding */
+private val PRINT_MARGIN = 6.dp
+private val PRINT_RULE = 0.6.dp
 private val PAGE_PADDING_VERTICAL = 4.dp
 
 /**
@@ -485,6 +533,8 @@ internal class PlacedLine {
   var ayahs: List<Int> = emptyList()
   var lefts = FloatArray(0)
   var rights = FloatArray(0)
+  /** each word's baseline in the line (kept for a page that draws the font's ayah rings) */
+  var baselines = FloatArray(0)
   var coordinates: LayoutCoordinates? = null
 
   fun wordAt(x: Float): Int? {
@@ -531,6 +581,8 @@ private fun PageLine(
   glyphFilter: ColorFilter?,
   centered: Boolean,
   lineMetrics: MushafLineMetrics,
+  /** ayah ends in the page font's own ring (its U+06DD with the number) instead of a medallion */
+  fontMarkers: Boolean,
   colorFor: (Int) -> Color?,
   onTap: () -> Unit,
   onLongPress: (Int) -> Unit,
@@ -576,8 +628,17 @@ private fun PageLine(
       }
       .drawWithContent {
         drawContentFiltered(glyphFilter)
+        if (fontMarkers) {
+          for (word in placed.lefts.indices) {
+            if (ends.getOrNull(word) != true) continue
+            drawRingNumber(
+              measurer, ayahNumber(ayahs[word]), (placed.lefts[word] + placed.rights[word]) / 2f,
+              placed.baselines[word], placed.rights[word] - placed.lefts[word], textStyle
+            )
+          }
+        }
         for (word in placed.lefts.indices) {
-          if (ends.getOrNull(word) != true) continue
+          if (fontMarkers || ends.getOrNull(word) != true) continue
           val number = ayahNumber(ayahs[word])
           // inside the end-of-ayah glyph's own place: the medallion is opaque and drawn over the
           // words, so a wider one would cover the letters beside it
@@ -587,7 +648,10 @@ private fun PageLine(
         }
       },
     content = {
-      words.forEach { Text(text = it, style = textStyle, softWrap = false, maxLines = 1) }
+      words.forEachIndexed { i, word ->
+        val text = if (fontMarkers && ends.getOrNull(i) == true) FONT_AYAH_RING else word
+        Text(text = text, style = textStyle, softWrap = false, maxLines = 1)
+      }
     }
   ) { measurables, constraints ->
     val placeables = measurables.map { it.measure(Constraints()) }
@@ -609,6 +673,7 @@ private fun PageLine(
     val used = total + gap * gaps
     placed.lefts = FloatArray(placeables.size)
     placed.rights = FloatArray(placeables.size)
+    placed.baselines = FloatArray(placeables.size)
     layout(width, height) {
       var right = if (justify) width.toFloat() else width - (width - used) / 2f
       placeables.forEachIndexed { index, placeable ->
@@ -616,7 +681,10 @@ private fun PageLine(
         right -= placeable.width * scale
         placed.lefts[index] = right
         val y = (height - placeable.height) / 2
-        if (ends.getOrNull(index) == true) {
+        // a word shrunk to fit is scaled about its middle: its baseline moves with the scale
+        val baseline = placeable[FirstBaseline].takeIf { it != AlignmentLine.Unspecified } ?: placeable.height
+        placed.baselines[index] = height / 2f + (y + baseline - height / 2f) * scale
+        if (!fontMarkers && ends.getOrNull(index) == true) {
           // an ayah's end marker keeps its glyph's place in the line, but the page draws its own
           // gilt marker there instead of the font's (which has colors of its own)
         } else if (scale < 1f) {
@@ -766,6 +834,56 @@ internal fun DrawScope.drawAyahMarker(
     maxLines = 1
   )
   drawText(layout, topLeft = Offset(center.x - layout.size.width / 2f, center.y - layout.size.height / 2f))
+}
+
+/**
+ * The IndoPak font's ayah end ring (U+06DD), as the print draws it. The font puts a number in it
+ * only below 10 (its ring for two and three digits is empty), so the page writes every number
+ * itself, in [drawRingNumber].
+ */
+private const val FONT_AYAH_RING = "\u06DD"
+
+/** The ring's advance, its middle above the baseline, and a digit's ink height, in em of its font. */
+private const val RING_ADVANCE_EM = 0.683f
+private const val RING_MIDDLE_EM = 0.206f
+private const val DIGIT_INK_EM = 0.458f
+
+/**
+ * An ayah's number inside the IndoPak font's ring ([FONT_AYAH_RING]), [width] wide and centered on
+ * [x], in Extended Arabic-Indic digits of the page font, smaller for three digits.
+ */
+private fun DrawScope.drawRingNumber(
+  measurer: TextMeasurer,
+  number: Int,
+  x: Float,
+  baseline: Float,
+  width: Float,
+  textStyle: TextStyle
+) {
+  val digits = number.toString().map { '\u06F0' + (it - '0') }.joinToString("")
+  val ringPx = width / RING_ADVANCE_EM
+  val digitPx = ringPx * if (number > 99) 0.42f else 0.55f
+  val layout = measurer.measure(digits, textStyle.copy(fontSize = digitPx.toSp()), softWrap = false, maxLines = 1)
+  val middle = baseline - ringPx * RING_MIDDLE_EM
+  val digitBaseline = middle + digitPx * DIGIT_INK_EM / 2f
+  drawText(layout, topLeft = Offset(x - layout.size.width / 2f, digitBaseline - layout.firstBaseline))
+}
+
+/**
+ * A sura's header as the IndoPak print writes it: its name alone in its ruled row, with no frame.
+ */
+@Composable
+private fun PrintSuraHeader(name: String, style: MushafPageStyle, rowHeight: Dp, modifier: Modifier) {
+  Box(modifier, contentAlignment = Alignment.Center) {
+    Text(
+      text = name,
+      fontFamily = style.titleFont,
+      fontSize = with(LocalDensity.current) { (rowHeight * 0.4f).toSp() },
+      color = style.ink,
+      maxLines = 1,
+      softWrap = false
+    )
+  }
 }
 
 private fun ayahNumber(key: Int): Int = com.quran.mobile.feature.mushaf.data.ayahKeyAyah(key)
