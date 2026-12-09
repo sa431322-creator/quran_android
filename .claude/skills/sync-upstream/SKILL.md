@@ -1,6 +1,6 @@
 ---
 name: sync-upstream
-description: Pull new commits from the original open-source repo (github.com/quran/quran_android, remote `upstream`) into our Tasnim branch while keeping all our own code and features on top. Standalone, not part of `save-work`. Use it when the user says yes to "sync with upstream first?" (asked at the start of each task), or when the user says "زامن مع الأصل", "حدّث من المستودع الأصلي", "sync upstream", "pull from origin repo", or "update from quran_android".
+description: Pull new commits from the original open-source repo (github.com/quran/quran_android, remote `upstream`) into our Tasnim branch while keeping all our own code and features on top. Before merging it lists every new and removed upstream feature and lets the user approve what is taken, kept out, or kept despite upstream removing it. Standalone, not part of `save-work`. Use it when the user says yes to "sync with upstream first?" (asked at the start of each task), or when the user says "زامن مع الأصل", "حدّث من المستودع الأصلي", "sync upstream", "pull from origin repo", or "update from quran_android".
 ---
 
 # Sync upstream — مزامنة مستودعنا مع المستودع الأصلي
@@ -16,7 +16,7 @@ design.
 - `origin`   = our repo → `https://github.com/sa431322-creator/quran_android.git`
 - `upstream` = the original → `https://github.com/quran/quran_android.git` (branch `main`)
 
-**Shell variables do not persist between Bash tool calls.** Wherever `$BR` (our branch, `tasnim/upstream-base`) or `$STAMP` appear below, substitute the literal values you got in steps 2–3, or redefine them at the top of each command.
+**Shell variables do not persist between Bash tool calls.** Wherever `$BR` (our branch, `tasnim/upstream-base`) or `$STAMP` appear below, substitute the literal values you got in steps 2 and 4, or redefine them at the top of each command.
 
 **Strategy: merge, never rebase.** Our branches are already pushed, so rebasing onto upstream would rewrite them and need a force push. A merge commit keeps our history intact and records exactly what came from upstream.
 
@@ -31,7 +31,7 @@ git branch --show-current
 
 - The working tree must have **no modified tracked files** (untracked files like `*.csv` are fine). If there are changes, run `save-work` first — do not stash and forget them.
 - Work on `tasnim/upstream-base` (feature branches are cut from it and merged back). Never merge upstream into `main` here: our `main` is a single unrelated "Baseline" commit and shares no history with upstream.
-- If upstream brings a large redesign (like its 2026 theme overhaul), stop after step 2, tell the user what it changes, and agree a plan before merging.
+- If upstream brings a large redesign (like its 2026 theme overhaul), stop after step 3, tell the user what it changes, and agree a plan before merging.
 - Make sure repeated conflicts are remembered (once per clone):
 
 ```bash
@@ -58,7 +58,70 @@ git merge-tree --write-tree --name-only HEAD upstream/main
 
 The lines after the tree hash are the files that will conflict.
 
-## 3. Safety net, then merge on a temporary branch
+## 3. Show what upstream adds and removes — and get the user's approval
+
+**Nothing is merged before the user has seen this list and chosen.** Upstream may add features we do
+not want in Tasnim, or remove features we (or our users) still rely on.
+
+### 3a. Collect the changes
+
+```bash
+git log --reverse --format='%h %s' HEAD..upstream/main                 # every new commit
+git log --reverse --format='%h %s' --stat HEAD..upstream/main          # with files, to judge each one
+git diff --name-status --diff-filter=A HEAD...upstream/main            # files upstream ADDED
+git diff --name-status --diff-filter=D HEAD...upstream/main            # files upstream DELETED
+git diff --name-status --diff-filter=R HEAD...upstream/main            # renamed / moved
+git log --format='%h %s' -i -E --grep='remov|delet|drop|deprecat|replace|disable|hide' HEAD..upstream/main
+```
+
+Also check for removed settings, screens and strings, which may vanish without a file deletion:
+`git diff HEAD...upstream/main -- '**/AndroidManifest.xml' '**/xml/*preferences*.xml' '**/values/strings.xml'`
+(look for removed `<activity>`, `<Preference>` and string keys).
+
+For each deleted or changed upstream symbol, check whether **our** code uses it:
+`git grep -n '<ClassOrFunctionName>' -- ':!*.md'` — a Tasnim feature that calls something upstream
+removed is a break we must plan for.
+
+### 3b. Group and classify
+
+Group commits that belong to one change (same PR number `(#1234)`, same feature, consecutive
+follow-ups) into **items**. Give each item one class:
+
+| Class | Meaning | Default |
+|---|---|---|
+| 🆕 New feature | A screen, setting, button, behavior or capability the user can see | **Ask** |
+| ❌ Removed / replaced feature | Upstream deletes or replaces something that exists in our app today | **Ask** |
+| ⚠️ Touches Tasnim | Changes files or APIs our features use (theme, audio, mushaf, bottom nav, strings we override …) | **Ask**, and say what of ours it touches |
+| 🐞 Fix | Bug fix with no visible design change | Take — list it, no question |
+| 📦 Dependencies / build / CI | Version bumps, Gradle, workflows, refactors with no visible change | Take — list it, no question |
+| 🔒 Locked | Touches Quranic script fonts or mushaf rendering (memory `quran-fonts-locked`) | Keep ours — list it, no question |
+
+For every 🆕 / ❌ / ⚠️ item write, in Arabic and in the user's words, **what changes in the app**
+(not the commit title), which commits make it up, and your recommendation (take / keep out / keep
+ours) with a one-line reason — e.g. "shows quran.com branding", "replaces our bottom nav",
+"removes a setting our users use".
+
+### 3c. Show it and ask
+
+1. Write the full list to `docs/upstream-base/reports/sync-review-<STAMP>.md` (table per class, with
+   commit hashes) and show the user a short version in chat: every 🆕 / ❌ / ⚠️ item on its own line,
+   then the counts of fixes and dependency bumps taken automatically.
+2. Ask with **AskUserQuestion**, `multiSelect: true`, one question per class:
+   - "Which new upstream features should we take?" — options = the 🆕 items (recommended ones first, marked "(Recommended)").
+   - "Upstream removed these features — which should we keep in Tasnim anyway?" — options = the ❌ items.
+   - "These touch our features — which should we take?" — options = the ⚠️ items.
+   At most 4 options per question and 4 questions per call: if there are more items, ask in several
+   rounds. The user can always answer "Other" with free text — follow it.
+3. If there are **no** 🆕 / ❌ / ⚠️ items, say so in one line and go on without asking.
+4. Record the decisions at the top of the review file (taken / kept out / removal reverted) and add
+   every kept-out or reverted item to `docs/upstream-base/upstream-decisions.md` (create it if
+   missing: date, item, commits, decision, reason). **Read that file at the start of every sync**:
+   items the user already refused are not asked again — they are listed as "kept out earlier"
+   unless upstream changed them substantially, in which case ask again.
+
+Do not continue to step 4 until every asked item has an answer.
+
+## 4. Safety net, then merge on a temporary branch
 
 ```bash
 STAMP=$(date +%Y%m%d-%H%M)
@@ -67,11 +130,29 @@ git switch -c "sync/upstream-$STAMP"
 git merge --no-ff --no-edit upstream/main -m "Merge upstream quran_android into $BR"
 ```
 
-If the merge stops with conflicts, resolve them using the rules in step 4, then `git add <files>` and `git commit --no-edit`.
+If the merge stops with conflicts, resolve them using the rules in step 5, then `git add <files>` and `git commit --no-edit`.
 
 To abandon at any point: `git merge --abort` (during the merge) or `git switch "$BR"` and delete the sync branch. The backup branch is the last-resort restore point.
 
-## 4. Conflict rules — upstream's structure, our features on top
+### Apply the user's choices from step 3
+
+We always merge all of `upstream/main` (so the next sync starts from it), then undo on the sync
+branch what the user did not want — one commit per item, so each can be brought back later with
+`git revert <that commit>`:
+
+- **New feature kept out** — prefer turning it off over deleting it (smaller conflicts next time):
+  hide the entry point (menu item, preference, button, route) in a Tasnim-owned file or behind a
+  flag. If it cannot be switched off cleanly, revert its commits newest first:
+  `git revert --no-edit <newest> … <oldest>`. Commit message: `Keep out upstream: <item>`.
+- **Removed feature kept** — bring it back by reverting upstream's removal commit(s)
+  (`git revert --no-edit <sha>`), then adapt it so it builds against the new upstream code. If the
+  revert is large or fights later upstream commits, stop and tell the user what keeping it costs
+  before going on. Commit message: `Keep in Tasnim: <item> (upstream removed it)`.
+- **Touches Tasnim, refused** — same as "kept out"; if taking it was approved, adapt our feature to
+  it (upstream is the backbone) and say what changed for us.
+- Taken items need nothing — the merge already has them.
+
+## 5. Conflict rules — upstream's structure, our features on top
 
 Where Tasnim lives (keep it there, so upstream's files stay as upstream wrote them):
 
@@ -109,7 +190,7 @@ git diff --check HEAD
 git grep -nE '^(<<<<<<<|>>>>>>>)( |$)' -- . ':!*.md' || echo "no markers"
 ```
 
-## 5. Verify before it reaches our branch
+## 6. Verify before it reaches our branch
 
 1. **Build** (compiles Kotlin + Java):
    ```bash
@@ -128,11 +209,12 @@ git grep -nE '^(<<<<<<<|>>>>>>>)( |$)' -- . ':!*.md' || echo "no markers"
    git log --oneline upstream/main..HEAD | wc -l   # must be >= our previous count
    ```
    Skim `git diff "$BR" HEAD` for any of our files that were deleted or reverted.
+   Check every choice from step 3 landed: kept-out features do not show in the app, removed features the user kept are still there and work, and each has its `Keep out upstream:` / `Keep in Tasnim:` commit.
 3. **Code review**: invoke `code-review` on the merge result vs. our branch (`git diff "$BR"...HEAD` — effort `medium`, `high` if conflicts touched rendering/audio/video). Focus on the conflict resolutions and on upstream changes that interact with our features. Fix confirmed findings (one re-review max, same as `save-work`).
 
 If the build cannot run (no SDK/network) say so — never claim it passed.
 
-## 6. Land it and push
+## 7. Land it and push
 
 ```bash
 git switch "$BR"
@@ -145,10 +227,11 @@ git branch -d "sync/upstream-$STAMP"
 - Keep the `backup/pre-sync-*` branch locally until the user confirms the app works; delete older backups (`git branch -D`) only when the user agrees.
 - Do not push `upstream` tags or the backup branch.
 
-## 7. Report
+## 8. Report
 
 Short summary (Arabic if the user wrote in Arabic):
 - how many upstream commits came in + a few notable ones (fixes/features, not every dependency bump)
+- the user's choices: new features taken, new features kept out, upstream removals reverted to keep them (link the `sync-review-<stamp>.md` file)
 - conflicted files and how each was resolved (ours / upstream / combined)
 - anything from upstream we deliberately kept out (fonts, branding, version bumps) and why
 - build + review result
