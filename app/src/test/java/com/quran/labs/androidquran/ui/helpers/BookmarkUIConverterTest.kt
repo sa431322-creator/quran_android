@@ -96,7 +96,7 @@ class BookmarkUIConverterTest {
   }
 
   @Test
-  @Config(qualifiers = "ar")
+  @Config(qualifiers = "fa")
   fun `collection names are localized for display but kept unchanged for rename`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val quranInfo = QuranInfo(MadaniDataSource())
@@ -104,8 +104,8 @@ class BookmarkUIConverterTest {
       QuranRowFactory(quranInfo, QuranDisplayData(quranInfo)),
       quranInfo
     )
-    val arabicName = "مرجعيات الصفحات القديمة"
-    val names = listOf("Old Page Bookmarks", " old page BOOKMARKS ", arabicName, "Review")
+    val persianName = "نشانک‌های قدیمی صفحات"
+    val names = listOf("Old Page Bookmarks", " old page BOOKMARKS ", persianName, "Review")
     val tags = names.mapIndexed { index, name -> Tag(index.toString(), name) }
     val data = BookmarkRawResult(
       rows = tags.map { BookmarkRowData.TagHeader(it) },
@@ -117,7 +117,7 @@ class BookmarkUIConverterTest {
     }
 
     assertThat(result.rows.map { it.text })
-      .containsExactly(arabicName, arabicName, arabicName, "Review").inOrder()
+      .containsExactly(persianName, persianName, persianName, "Review").inOrder()
     assertThat(result.rows.map { adapter.getTag(it.tagId)?.name })
       .containsExactlyElementsIn(names).inOrder()
   }
@@ -255,16 +255,15 @@ class BookmarkUIConverterTest {
   }
 
   @Test
-  @Config(qualifiers = "ar")
-  fun `reading bookmarks header and pin names are translated to arabic`() {
+  @Config(qualifiers = "fa")
+  fun `reading bookmarks header and pin names are translated to persian`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val quranInfo = QuranInfo(MadaniDataSource())
     val factory = QuranRowFactory(quranInfo, QuranDisplayData(quranInfo))
 
-    assertThat(factory.fromReadingBookmarkHeader(context, 1).text).isEqualTo("علامة موضع القراءة")
-    // arabic has its own "two" and "few" forms; both fall back to the plural
-    assertThat(factory.fromReadingBookmarkHeader(context, 2).text).isEqualTo("علامات موضع القراءة")
-    assertThat(factory.fromReadingBookmarkHeader(context, 3).text).isEqualTo("علامات موضع القراءة")
+    assertThat(factory.fromReadingBookmarkHeader(context, 1).text).isEqualTo("نشانک مطالعه")
+    assertThat(factory.fromReadingBookmarkHeader(context, 2).text).isEqualTo("نشانک‌های مطالعه")
+    assertThat(factory.fromReadingBookmarkHeader(context, 3).text).isEqualTo("نشانک‌های مطالعه")
 
     // the names a screen reader says for each pin's icon
     val timestamp = Instant.parse("2023-11-14T22:13:20Z")
@@ -273,6 +272,6 @@ class BookmarkUIConverterTest {
         factory.fromReadingBookmark(context, PageReadingBookmark(slot, 42, timestamp))
           .imageContentDescription
       }
-    ).containsExactly("أزرق مخضر", "برتقالي", "أحمر").inOrder()
+    ).containsExactly("فیروزه‌ای", "نارنجی", "قرمز").inOrder()
   }
 }

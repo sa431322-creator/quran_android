@@ -50,12 +50,12 @@ class QuranDisplayDataTest {
   }
 
   @Test
-  @Config(qualifiers = "ar")
+  @Config(qualifiers = "fa")
   fun `multiple sura names use localized names and punctuation`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
 
     assertThat(quranDisplayData.getAllSuraNamesForPageString(context, 293))
-      .isEqualTo("سُورَةُ الإِسۡرَاءِ، الكَهۡفِ")
+      .isEqualTo("سوره الإسراء، الکهف")
   }
 
   @Test
@@ -76,7 +76,7 @@ class QuranDisplayDataTest {
   }
 
   @Test
-  @Config(qualifiers = "ar")
+  @Config(qualifiers = "fa")
   fun `notification title localizes the ayah numbers`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val one = QuranUtils.getLocalizedNumber(1)
@@ -91,7 +91,7 @@ class QuranDisplayDataTest {
   }
 
   @Test
-  @Config(qualifiers = "ar")
+  @Config(qualifiers = "fa")
   fun `notification title localizes ayah numbers across suras`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val five = QuranUtils.getLocalizedNumber(5)

@@ -13,4 +13,6 @@
   <string name="page_theme_match_app">هماهنگ با رنگ برنامه</string>
   <string name="page_theme_match_app_summary">وقتی برنامه تیره است، صفحه هم تیره می‌شود</string>
   <string name="page_theme_close">بستن</string>
+  <!-- Persian separates sura names with the Arabic comma -->
+  <string name="comma">"،"</string>
 </resources>

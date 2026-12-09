@@ -34,7 +34,7 @@ class LegacyBookmarkMigrationNormalizerTest {
   }
 
   @Test
-  @Config(qualifiers = "ar")
+  @Config(qualifiers = "fa")
   fun `page bookmarks become ayah bookmarks in old page bookmarks collection`() {
     val page = 50
     val pageBounds = quranInfo.getPageBounds(page)

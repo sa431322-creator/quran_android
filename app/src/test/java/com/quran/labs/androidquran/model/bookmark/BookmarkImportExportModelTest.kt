@@ -414,7 +414,7 @@ class BookmarkImportExportModelTest {
   }
 
   @Test
-  @Config(qualifiers = "ar")
+  @Config(qualifiers = "fa")
   fun testImportConvertsPageBookmarkToAyahBookmarkWithOldPageBookmarkTag() {
     val page = 50
     val originalTagName = "Imported Tag"
