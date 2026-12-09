@@ -202,6 +202,7 @@ git grep -nE '^(<<<<<<<|>>>>>>>)( |$)' -- . ':!*.md' || echo "no markers"
    ./gradlew :app:testMadaniDebugUnitTest --continue -q ...
    ```
    Upstream tests that check upstream defaults (e.g. the Light page theme) are expected to need Tasnim's values.
+   Tasnim packages only Persian (`localeFilters += listOf("fa")` in `app/build.gradle.kts`), so upstream tests with `@Config(qualifiers = "ar")` get English fallbacks and fail: switch them to `"fa"` with the Persian strings (done for four tests on 2026-12-09).
    Not `--offline` here: upstream may have bumped dependencies that must be downloaded. The low-memory flags matter on this PC: the default 4G heap fails with "paging file is too small". Keep the locale flags in that `jvmargs` override (it replaces the ones in `gradle.properties`): without them this PC's Arabic locale makes KSP/Moshi codegen in `build-logic` write Arabic digits (`٣٨`) and the build fails with Kotlin syntax errors in `*JsonAdapter.kt`. If that already happened once, `build-logic` (which has `org.gradle.caching=true`) restores the broken output from the build cache: delete `build-logic/convention/build` and run once with `--no-build-cache`. Expect errors where upstream renamed/removed functions our code calls — switch to the replacement that gives the same behavior. Run it in the background if slow. Fix any errors (usually API changes in code we touched) and commit the fixes on the sync branch.
 2. **Our features still present** — quick sanity check that the merge did not drop our work:
    ```bash
