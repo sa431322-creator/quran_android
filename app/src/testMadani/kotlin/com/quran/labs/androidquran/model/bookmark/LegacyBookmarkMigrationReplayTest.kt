@@ -53,7 +53,7 @@ class LegacyBookmarkMigrationReplayTest {
     }
     val providers = mapOf(
       "madani" to QuranDataModule.provideMadaniPageSet(),
-      "shemerly" to QuranDataModule.provideShemerlyPageSet()
+      "indopak" to QuranDataModule.provideIndoPakPageSet()
     )
     val database = MobileSyncDatabase(driver)
     val repository = PersistenceImportRepositoryImpl(database.quran, database.synced)
@@ -84,7 +84,7 @@ class LegacyBookmarkMigrationReplayTest {
     )
 
     assertThat(migrator("madani").migrateIfNeeded()).isFalse()
-    assertThat(migrator("shemerly").migrateIfNeeded()).isTrue()
+    assertThat(migrator("indopak").migrateIfNeeded()).isTrue()
     assertThat(imports.map { it.collectionBookmarksImported }).containsExactly(2, 0).inOrder()
     assertThat(imports.map { it.readingSessionsImported }).containsExactly(1, 0).inOrder()
   }
