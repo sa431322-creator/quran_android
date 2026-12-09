@@ -358,21 +358,12 @@ fun MushafPageView(
               handledAbove = handledAbove,
               modifier = rowModifier
             )
-            is MushafLine.SuraHeader -> if (print) {
-              PrintSuraHeader(
-                name = suraHeaderName(line.sura),
-                style = style,
-                rowHeight = rowHeight,
-                modifier = rowModifier.tapToToggle(onTap, handledAbove)
-              )
-            } else {
-              SuraHeader(
-                name = suraHeaderName(line.sura),
-                style = style,
-                rowHeight = rowHeight,
-                modifier = rowModifier.tapToToggle(onTap, handledAbove)
-              )
-            }
+            is MushafLine.SuraHeader -> SuraHeader(
+              name = suraHeaderName(line.sura),
+              style = style,
+              rowHeight = rowHeight,
+              modifier = rowModifier.tapToToggle(onTap, handledAbove)
+            )
             MushafLine.Basmala -> Basmala(basmalaFont, fontPx, rowModifier.tapToToggle(onTap, handledAbove), style.ink, basmalaText ?: BASMALA)
             MushafLine.Blank -> Box(rowModifier.tapToToggle(onTap, handledAbove))
           }
@@ -835,23 +826,6 @@ private fun DrawScope.drawRingNumber(
   val middle = baseline - ringPx * RING_MIDDLE_EM
   val digitBaseline = middle + digitPx * DIGIT_INK_EM / 2f
   drawText(layout, topLeft = Offset(x - layout.size.width / 2f, digitBaseline - layout.firstBaseline))
-}
-
-/**
- * A sura's header as the IndoPak print writes it: its name alone in its ruled row, with no frame.
- */
-@Composable
-private fun PrintSuraHeader(name: String, style: MushafPageStyle, rowHeight: Dp, modifier: Modifier) {
-  Box(modifier, contentAlignment = Alignment.Center) {
-    Text(
-      text = name,
-      fontFamily = style.titleFont,
-      fontSize = with(LocalDensity.current) { (rowHeight * 0.4f).toSp() },
-      color = style.ink,
-      maxLines = 1,
-      softWrap = false
-    )
-  }
 }
 
 private fun ayahNumber(key: Int): Int = com.quran.mobile.feature.mushaf.data.ayahKeyAyah(key)

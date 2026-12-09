@@ -76,8 +76,8 @@ enum class MushafPageDesign {
   TASNIM,
 
   /**
-   * The IndoPak print's: a sura's name written in its row, and the font's own ring with the
-   * ayah's number at an ayah's end.
+   * The IndoPak print's ayah ends: the font's own ring with the ayah's number, instead of a gilt
+   * medallion. Sura headers keep Tasnim's band.
    */
   INDOPAK_PRINT
 }
