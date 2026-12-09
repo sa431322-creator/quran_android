@@ -2,25 +2,27 @@ package com.quran.labs.androidquran.model.bookmark
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.google.common.truth.Truth.assertThat
-import com.quran.data.core.QuranInfo
 import com.quran.data.model.bookmark.Bookmark
 import com.quran.labs.androidquran.base.TestApplication
 import com.quran.labs.androidquran.data.Constants
-import com.quran.labs.androidquran.pages.data.madani.MadaniDataSource
+import com.quran.labs.androidquran.fakes.FakePageProvider
 import com.quran.labs.androidquran.util.QuranSettings
 import com.quran.mobile.bookmark.importdata.MobileSyncImportData
 import com.quran.mobile.bookmark.importdata.MobileSyncImportResult
 import com.quran.mobile.bookmark.importdata.MobileSyncImporter
-import com.quran.mobile.bookmark.migration.LegacyBookmarkMigrationNormalizer
+import com.quran.mobile.bookmark.migration.LegacyBookmarkMigrationState
 import com.quran.mobile.bookmark.migration.LegacyBookmarksDataSource
 import com.quran.mobile.bookmark.migration.LegacyBookmarksSnapshot
 import com.quran.mobile.bookmark.migration.PreviousMobileSyncDatabaseMigration
+import com.quran.shared.persistence.QuranDatabase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
@@ -37,6 +39,7 @@ class LegacyBookmarksMigratorTest {
   private lateinit var dataSource: FakeLegacyBookmarksDataSource
   private lateinit var importer: FakeMobileSyncImporter
   private lateinit var migrator: LegacyBookmarksMigrator
+  private lateinit var driver: JdbcSqliteDriver
 
   @Before
   fun setUp() {
@@ -47,10 +50,23 @@ class LegacyBookmarksMigratorTest {
     quranSettings = QuranSettings.getInstance(context)
     dataSource = FakeLegacyBookmarksDataSource()
     importer = FakeMobileSyncImporter()
-    migrator = LegacyBookmarksMigrator(
+    driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, schema = QuranDatabase.Schema)
+    migrator = newMigrator()
+  }
+
+  @After
+  fun tearDown() {
+    QuranSettings.setInstance(null)
+    driver.close()
+  }
+
+  private fun newMigrator(): LegacyBookmarksMigrator {
+    return LegacyBookmarksMigrator(
       quranSettings = quranSettings,
       legacyBookmarksDataSource = dataSource,
-      normalizer = LegacyBookmarkMigrationNormalizer(QuranInfo(MadaniDataSource())),
+      migrationState = LegacyBookmarkMigrationState(QuranDatabase(driver)),
+      currentPageType = "madani",
+      pageProviders = mapOf("madani" to FakePageProvider()),
       mobileSyncImporter = importer,
       previousMobileSyncDatabaseMigration = object : PreviousMobileSyncDatabaseMigration {
         override suspend fun migrateIfNeeded(): Throwable? = null
@@ -68,6 +84,30 @@ class LegacyBookmarksMigratorTest {
     assertThat(quranSettings.haveMigratedLegacyBookmarksToMobileSync()).isTrue()
     assertThat(importer.importedData?.bookmarks).hasSize(1)
     assertThat(importer.deleteExisting).isFalse()
+    assertThat(importer.trackHistory).isTrue()
+  }
+
+  @Test
+  fun `destination remembers a completed migration after restore`() = runTest {
+    dataSource.snapshot = snapshotWithBookmark()
+    assertThat(migrator.migrateIfNeeded()).isTrue()
+
+    resetMigrationFlag()
+    dataSource.exception = IllegalStateException("Completed migration should skip the legacy database")
+    assertThat(newMigrator().migrateIfNeeded()).isTrue()
+    assertThat(quranSettings.haveMigratedLegacyBookmarksToMobileSync()).isTrue()
+    assertThat(importer.importCount).isEqualTo(1)
+  }
+
+  @Test
+  fun `existing installation flag is adopted before a later restore`() = runTest {
+    quranSettings.setMigratedLegacyBookmarksToMobileSync()
+    dataSource.snapshot = snapshotWithBookmark()
+    assertThat(migrator.migrateIfNeeded()).isTrue()
+
+    resetMigrationFlag()
+    assertThat(newMigrator().migrateIfNeeded()).isTrue()
+    assertThat(importer.importCount).isEqualTo(0)
   }
 
   @Test
@@ -158,14 +198,17 @@ class LegacyBookmarksMigratorTest {
     var delayBeforeReturn: Boolean = false
     var importCount: Int = 0
     var deleteExisting: Boolean? = null
+    var trackHistory: Boolean? = null
 
     override suspend fun importData(
       data: MobileSyncImportData,
-      deleteExisting: Boolean
+      deleteExisting: Boolean,
+      trackHistory: Boolean
     ): MobileSyncImportResult {
       exception?.let { throw it }
       importCount++
       this.deleteExisting = deleteExisting
+      this.trackHistory = trackHistory
       if (delayBeforeReturn) {
         delay(1)
       }
