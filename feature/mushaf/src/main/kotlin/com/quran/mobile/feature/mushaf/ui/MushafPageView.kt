@@ -320,44 +320,16 @@ fun MushafPageView(
           startStyle = labelStyle.copy(fontFamily = style.titleFont, fontSize = labelStyle.fontSize * 1.3f)
         )
       }
-      // the print's rules: a plain border around the lines, a hairline between each two rows
-      val rule = style.ink.copy(alpha = style.ink.alpha * 0.55f)
-      val lastRow = page.lines.lastIndex
       Column(
         modifier = Modifier
           .weight(1f)
           .width(with(density) { columnWidthPx.toDp() })
           .align(Alignment.CenterHorizontally)
-          .then(
-            if (print) {
-              // around the text column, a little outside it, so the lines never touch it
-              Modifier.drawBehind {
-                val out = PRINT_MARGIN.toPx()
-                val stroke = PRINT_BORDER.toPx()
-                drawRect(
-                  rule, Offset(-out, 0f), Size(size.width + 2 * out, size.height),
-                  style = Stroke(stroke)
-                )
-              }
-            } else {
-              Modifier
-            }
-          )
           .then(if (scrolls) Modifier.verticalScroll(rememberScrollState(), enabled = !isSelecting) else Modifier.fillMaxHeight()),
         verticalArrangement = if (page.isOpening) Arrangement.Center else Arrangement.Top
       ) {
         page.lines.forEachIndexed { index, line ->
-          val rowModifier = Modifier.fillMaxWidth().height(rowHeight).then(
-            if (print && index < lastRow) {
-              Modifier.drawBehind {
-                val y = size.height - PRINT_RULE.toPx() / 2
-                val out = PRINT_MARGIN.toPx()
-                drawLine(rule, Offset(-out, y), Offset(size.width + out, y), PRINT_RULE.toPx())
-              }
-            } else {
-              Modifier
-            }
-          )
+          val rowModifier = Modifier.fillMaxWidth().height(rowHeight)
           when (line) {
             is MushafLine.Text -> PageLine(
               index = index,
@@ -415,10 +387,6 @@ fun MushafPageView(
 }
 
 private val PAGE_PADDING_HORIZONTAL = 14.dp
-private val PRINT_BORDER = 1.dp
-/** how far the print's border stands out from the text column, inside the page's own padding */
-private val PRINT_MARGIN = 6.dp
-private val PRINT_RULE = 0.6.dp
 private val PAGE_PADDING_VERTICAL = 4.dp
 
 /**
