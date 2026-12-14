@@ -8,6 +8,7 @@ import com.quran.data.di.AppCoroutineScope
 import com.quran.data.di.AppScope
 import com.quran.data.model.SuraAyah
 import com.quran.data.model.bookmark.Bookmark
+import com.quran.data.model.bookmark.BookmarkData
 import com.quran.data.model.bookmark.Tag
 import com.quran.data.model.collection.CollectionNameException
 import com.quran.data.model.collection.ReadingCollection
@@ -64,9 +65,10 @@ class BookmarksDaoImpl(
     .map { }
     .drop(1)
 
-  override suspend fun bookmarks(sortOrder: Int): List<Bookmark> {
+  override suspend fun bookmarksWithTags(sortOrder: Int): BookmarkData {
     return withContext(Dispatchers.IO) {
-      sortBookmarks(bookmarkCollectionData().bookmarks, sortOrder)
+      val data = bookmarkCollectionData()
+      BookmarkData(tags = data.tags, bookmarks = sortBookmarks(data.bookmarks, sortOrder))
     }
   }
 
@@ -317,10 +319,9 @@ class BookmarksDaoImpl(
     val tagMembershipsByBookmarkId = membershipsByBookmarkId.mapValues { (_, memberships) ->
       memberships.associateBy { membership -> membership.collectionId }
     }
+    // An ayah is dated by its earliest membership: highlight colors aren't in this list.
     val representativeMembershipsByBookmarkId = membershipsByBookmarkId.mapValues { (_, memberships) ->
-      memberships.maxBy { membership ->
-        membership.bookmarkLastUpdated.fromPlatform().toEpochMilliseconds()
-      }
+      memberships.minBy { membership -> membership.addedDate.fromPlatform().toEpochMilliseconds() }
     }
     val ayahBookmarksById = representativeMembershipsByBookmarkId
       .mapValues { (_, membership) -> membership.asAyahBookmark() }
@@ -371,8 +372,7 @@ class BookmarksDaoImpl(
       sura = sura,
       ayah = ayah,
       id = bookmarkId,
-      lastUpdated = bookmarkLastUpdated,
-      addedDate = bookmarkAddedDate
+      lastUpdated = addedDate
     )
   }
 
@@ -381,7 +381,7 @@ class BookmarksDaoImpl(
     tagIds: List<String>,
     quranInfo: QuranInfo
   ): Bookmark {
-    val timestampSeconds = bookmark.bookmarkLastUpdated.fromPlatform().toEpochMilliseconds() / 1000
+    val timestampSeconds = bookmark.addedDate.fromPlatform().toEpochMilliseconds() / 1000
     val page = quranInfo.getPageFromSuraAyah(bookmark.sura, bookmark.ayah)
     return Bookmark(
       id = bookmark.bookmarkId,

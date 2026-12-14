@@ -100,7 +100,7 @@ class QuranDataActivity : AppCompatActivity(), SimpleDownloadListener, OnRequest
     quranApp.applicationComponent.inject(this)
     quranSettings = QuranSettings.getInstance(this)
     if (quranSettings.isFreshInstall) {
-      AnnouncementActivity.markSeen(quranSettings)
+      AnnouncementActivity.skipForFreshInstall(quranSettings)
     }
     quranSettings.upgradePreferences(preferencesUpgrade)
   }
@@ -504,12 +504,13 @@ class QuranDataActivity : AppCompatActivity(), SimpleDownloadListener, OnRequest
     if (!isFinishing && !isDestroyed) {
       if (intent?.action == ACTION_OPEN_PAGE) {
         jumpToRequestedPage(intent)
+        finish()
       } else {
-        // Tasnim: upstream's AnnouncementActivity advertises the quran.com app icon,
-        // which doesn't apply to our branding, so go straight to the destination.
+        // Tasnim: upstream's AnnouncementActivity advertises the quran.com app icon and Quran ID,
+        // which don't apply to our branding, so go straight to the destination.
         startActivity(targetIntent())
+        finish()
       }
-      finish()
     }
   }
 

@@ -32,6 +32,7 @@ import com.quran.labs.androidquran.ui.fragment.QuranSettingsFragment
 import com.quran.labs.androidquran.ui.fragment.SuraListFragment
 import com.quran.labs.androidquran.ui.fragment.TagBookmarkDialog
 import com.quran.labs.androidquran.ui.helpers.QuranNavigator
+import com.quran.labs.androidquran.ui.whatsnew.AnnouncementActivity
 import com.quran.labs.androidquran.widget.BookmarksWidget
 import com.quran.labs.androidquran.widget.BookmarksWidgetListProvider
 import com.quran.labs.androidquran.widget.ShowJumpFragmentActivity
@@ -73,6 +74,7 @@ interface ApplicationComponent : QuranApplicationComponent {
   // activities
   fun inject(quranDataActivity: QuranDataActivity)
   fun inject(tasnimLaunchActivity: TasnimLaunchActivity)
+  fun inject(announcementActivity: AnnouncementActivity)
   fun inject(quranImportActivity: QuranImportActivity)
   fun inject(quranForwarderActivity: QuranForwarderActivity)
   fun inject(searchActivity: SearchActivity)

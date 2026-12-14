@@ -180,6 +180,7 @@
   <string name="get_translations">دریافت ترجمه‌ها و تفاسیر</string>
   <string name="import_data">دریافت داده‌ها</string>
   <string name="import_data_and_merge">اگر این پرونده را دریافت کنید، %1$d نشانک و %2$d برچسب به داده‌های فعلی شما افزوده می‌شود. آیا دریافت شود؟</string>
+  <string name="import_data_with_reading_bookmarks">هر نشانک مطالعه در این نسخهٔ پشتیبان جایگزین نشانک هم‌رنگ آن می‌شود، از جمله موقعیت و نام ذخیره‌شدهٔ آن.\n\n%1$d نشانک و %2$d برچسب با داده‌های فعلی شما ادغام می‌شوند.\n\nاگر وارد حسابتان شده باشید، این تغییرات با دستگاه‌های دیگرتان همگام‌سازی می‌شوند.</string>
   <string name="import_successful">دریافت موفقیت‌آمیز</string>
   <string name="import_data_permissions_error">هنگام خواندن نسخه احتیاطی خطای دسترسی رخ داد.</string>
   <string name="import_data_error">فایل پشتیبان آسیب دیده است (خطا در خواندن فایل)</string>
