@@ -35,7 +35,8 @@ class QuranImportActivityTest {
   }
 
   @Test
-  @Config(qualifiers = "ar")
+  // Tasnim ships Persian only (localeFilters "fa"), so the localized warning is checked in Persian.
+  @Config(qualifiers = "fa")
   fun `backup containing only a reading bookmark shows the localized warning`() {
     val message = confirmationMessage(
       """
@@ -46,7 +47,7 @@ class QuranImportActivityTest {
     )
 
     assertThat(message).isEqualTo(context.getString(R.string.import_data_with_reading_bookmarks, 0, 0))
-    assertThat(message).contains("علامة قراءة")
+    assertThat(message).contains("نشانک مطالعه")
   }
 
   @Test

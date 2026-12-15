@@ -128,8 +128,10 @@ class SearchActivityTest {
 
   private fun markReaderReady(activity: SearchActivity) {
     activity.quranSettings.setMigratedLegacyBookmarksToMobileSync()
-    activity.quranSettings.pageType = "madani"
-    activity.readerReadinessTracker.markReady("madani")
+    // Tasnim moves the classic "madani" pages to the V2 mushaf when the page type is first read,
+    // so the reader is marked ready for the V2 type.
+    activity.quranSettings.pageType = "madani_v2"
+    activity.readerReadinessTracker.markReady("madani_v2")
   }
 
   private fun assertFirstAyahDestination(intent: Intent) {

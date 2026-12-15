@@ -72,10 +72,14 @@ class QuranDataProviderSearchTest {
     }
   }
 
+  // Tasnim ships Persian only (localeFilters "fa"): upstream's Russian names are not packaged, so
+  // the localized names are checked in Persian, including Arabic-keyboard and "ه" spellings.
   @Test
-  @Config(qualifiers = "ru")
+  @Config(qualifiers = "fa")
   fun `localized Arabic and English names find the same sura`() {
-    val queries = listOf("Бакара" to "Бакара", "البقرة" to "البَقَرَةِ", "baqarah" to "Al-Baqarah")
+    val queries = listOf(
+      "بقره" to "البقرة", "البقرة" to "البقرة", "البَقَرَةِ" to "البقرة", "baqarah" to "Al-Baqarah"
+    )
     for ((text, name) in queries) {
       for (suggestions in listOf(false, true)) {
         requireNotNull(query(text, suggestions)).use { cursor ->
@@ -88,6 +92,7 @@ class QuranDataProviderSearchTest {
     }
   }
 
+  // Tasnim: the Arabic names are not packaged, so an Arabic query shows the Persian name.
   @Test
   @Config(qualifiers = "en")
   fun `Arabic queries show Arabic sura names in an English UI`() {
@@ -96,7 +101,7 @@ class QuranDataProviderSearchTest {
         assertThat(cursor.count).isEqualTo(1)
         assertThat(cursor.moveToFirst()).isTrue()
         assertThat(QuranDataProvider.suraForSearchResultId(cursor.getInt(0))).isEqualTo(18)
-        assertThat(cursor.getString(if (suggestions) 1 else 3)).isEqualTo("سُورَةُ الكَهۡفِ")
+        assertThat(cursor.getString(if (suggestions) 1 else 3)).isEqualTo("سوره الکهف")
       }
     }
   }
@@ -116,15 +121,16 @@ class QuranDataProviderSearchTest {
     }
   }
 
+  // Tasnim ships Persian only, so upstream's Uyghur names are replaced by the Persian ones.
   @Test
-  @Config(qualifiers = "ug")
-  fun `complete Uyghur names find their sura in results and suggestions`() {
+  @Config(qualifiers = "fa")
+  fun `complete Persian names find their sura in results and suggestions`() {
     for (suggestions in listOf(false, true)) {
-      requireNotNull(query("نۇھ", suggestions)).use { cursor ->
+      requireNotNull(query("نوح", suggestions)).use { cursor ->
         assertThat(cursor.count).isEqualTo(1)
         assertThat(cursor.moveToFirst()).isTrue()
         assertThat(QuranDataProvider.suraForSearchResultId(cursor.getInt(0))).isEqualTo(71)
-        assertThat(cursor.getString(if (suggestions) 1 else 3)).contains("نۇھ")
+        assertThat(cursor.getString(if (suggestions) 1 else 3)).contains("نوح")
       }
     }
   }
@@ -148,11 +154,12 @@ class QuranDataProviderSearchTest {
 
     val originalLocales = AppCompatDelegate.getApplicationLocales()
     try {
-      AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("ar-EG"))
+      // Tasnim: Persian stands in for upstream's Arabic, the only other packaged locale.
+      AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("fa"))
       Robolectric.buildActivity(SearchActivity::class.java).use { controller ->
         val activity = controller.create().get()
         assertThat(provider.context!!.resources.configuration.locales[0].language).isEqualTo("en")
-        assertThat(activity.resources.configuration.locales[0].language).isEqualTo("ar")
+        assertThat(activity.resources.configuration.locales[0].language).isEqualTo("fa")
         val label = "Surah Al-Kahf"
         for (suggestions in listOf(false, true)) {
           requireNotNull(query("kahf", suggestions)).use { cursor ->

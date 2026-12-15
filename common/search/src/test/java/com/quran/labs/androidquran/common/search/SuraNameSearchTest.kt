@@ -29,6 +29,17 @@ class SuraNameSearchTest {
   }
 
   @Test
+  fun `Persian and Arabic keheh and yeh match each other`() {
+    val persianNames = listOf(listOf("الکهف", "یس", "الشورى"))
+    assertThat(findSurasByName("الكهف", persianNames)).containsExactly(1)
+    assertThat(findSurasByName("کهف", listOf(listOf("الكَهۡفِ")))).containsExactly(1)
+    assertThat(findSurasByName("يس", persianNames)).containsExactly(2)
+    assertThat(findSurasByName("بقره", listOf(listOf("الفاتحة", "البقرة")))).containsExactly(2)
+    assertThat(findSurasByName("الشوری", persianNames)).containsExactly(3)
+    assertThat(findSurasByName("الضحی", listOf(listOf("الضحى")))).containsExactly(1)
+  }
+
+  @Test
   fun `keeps Uyghur letters when normalizing RTL names`() {
     val uyghurNames = listOf(listOf("نىسا", "نۇھ", "ناس"))
     assertThat(findSurasByName("نۇھ", uyghurNames)).containsExactly(2)

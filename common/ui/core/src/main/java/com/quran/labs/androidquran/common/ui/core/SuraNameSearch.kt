@@ -15,7 +15,9 @@ fun findSuraNameMatches(context: Context, query: String): Map<Int, SuraNameMatch
 
   val contexts = buildList {
     add(context)
-    for (locale in listOf(Locale.forLanguageTag("ar"), Locale.ENGLISH)) {
+    // Tasnim: the app ships only Persian resources (localeFilters "fa"), so an "ar" context would
+    // only repeat the English names under an Arabic tag; the Persian names stand in for Arabic.
+    for (locale in listOf(Locale.forLanguageTag("fa"), Locale.ENGLISH)) {
       val configuration = Configuration(context.resources.configuration).apply {
         setLocale(locale)
       }

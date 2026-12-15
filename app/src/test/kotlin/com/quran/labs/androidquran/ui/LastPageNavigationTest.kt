@@ -40,7 +40,9 @@ import java.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
-@Config(application = TestApplication::class, sdk = [33])
+// Tasnim: the home screen puts the continue card and quick actions above the lists, which
+// leaves them no height on Robolectric's default 470dp screen; a tall screen gives them room.
+@Config(application = TestApplication::class, sdk = [33], qualifiers = "h1600dp")
 @RunWith(RobolectricTestRunner::class)
 class LastPageNavigationTest {
   @get:Rule val dispatcherRule = TestDispatcherRule()
