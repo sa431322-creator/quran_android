@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tasnim: the status-bar icon is the logo's white silhouette (tasnim_notification, per density),
+     in place of upstream's vector in main/res/drawable/ic_notification.xml. -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/tasnim_notification" />
