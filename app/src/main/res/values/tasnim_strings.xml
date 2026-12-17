@@ -171,6 +171,27 @@
   <string name="tasnim_menu_translation_preview" translatable="false">به نام خداوند بخشندهٔ مهربان</string>
   <string name="tasnim_menu_section_more" translatable="false">مورد علاقه</string>
   <string name="tasnim_menu_bookmark_page" translatable="false">نشانک این صفحه</string>
+  <string name="tasnim_menu_tajweed_legend" translatable="false">راهنمای رنگ‌ها</string>
+
+  <!-- what each color of the tajweed mushaf means (the colors guide sheet) -->
+  <string name="tasnim_tajweed_legend_title" translatable="false">راهنمای رنگ‌های تجوید</string>
+  <string name="tasnim_tajweed_legend_intro" translatable="false">هر رنگ در مصحف تجوید یکی از احکام تلاوت را نشان می‌دهد.</string>
+  <string name="tasnim_tajweed_madd_lazim" translatable="false">مدّ لازم</string>
+  <string name="tasnim_tajweed_madd_lazim_body" translatable="false">کشیدن به اندازهٔ ۶ حرکت</string>
+  <string name="tasnim_tajweed_madd_wajib" translatable="false">مدّ متصل و منفصل</string>
+  <string name="tasnim_tajweed_madd_wajib_body" translatable="false">کشیدن به اندازهٔ ۴ یا ۵ حرکت</string>
+  <string name="tasnim_tajweed_madd_jaiz" translatable="false">مدّ جایز (عارض)</string>
+  <string name="tasnim_tajweed_madd_jaiz_body" translatable="false">هنگام وقف، کشیدن به اندازهٔ ۲، ۴ یا ۶ حرکت</string>
+  <string name="tasnim_tajweed_madd_tabii" translatable="false">مدّ طبیعی</string>
+  <string name="tasnim_tajweed_madd_tabii_body" translatable="false">کشیدن به اندازهٔ ۲ حرکت</string>
+  <string name="tasnim_tajweed_ghunnah" translatable="false">غنّه</string>
+  <string name="tasnim_tajweed_ghunnah_body" translatable="false">صدای نون و میم از بینی به اندازهٔ ۲ حرکت (اخفا و ادغام با غنّه)</string>
+  <string name="tasnim_tajweed_qalqalah" translatable="false">قلقله</string>
+  <string name="tasnim_tajweed_qalqalah_body" translatable="false">لرزش صدا در حروف «قطب جد» هنگام سکون</string>
+  <string name="tasnim_tajweed_tafkhim" translatable="false">تفخیم</string>
+  <string name="tasnim_tajweed_tafkhim_body" translatable="false">حرف درشت و پُر خوانده می‌شود</string>
+  <string name="tasnim_tajweed_silent" translatable="false">حروف ناخوانا</string>
+  <string name="tasnim_tajweed_silent_body" translatable="false">نوشته می‌شود ولی خوانده نمی‌شود (همزهٔ وصل، لام شمسی)</string>
 
   <!-- About screen: the statement on Tasnim (tasnim_about_statement.xml) -->
   <string name="tasnim_about_basmala" translatable="false">بسم الله الرحمن الرحیم</string>

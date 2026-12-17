@@ -108,6 +108,7 @@ import com.quran.labs.androidquran.feature.share.ShareComposerActivity
 import com.quran.labs.androidquran.ui.fragment.JumpFragment
 import com.quran.labs.androidquran.ui.fragment.SuraJumpSheet
 import com.quran.labs.androidquran.ui.fragment.TabletFragment
+import com.quran.labs.androidquran.ui.fragment.TajweedLegendSheet
 import com.quran.labs.androidquran.ui.fragment.TagBookmarkDialog.OnBookmarkTagsUpdateListener
 import com.quran.labs.androidquran.ui.fragment.TranslationFragment
 import com.quran.labs.androidquran.ui.helpers.AyahSelectedListener
@@ -553,6 +554,10 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     supportActionBar?.setDisplayHomeAsUpEnabled(true)
     // tapping the sura name opens the sura / juz list
     toolbar.setOnClickListener { showSuraJumpSheet() }
+    // a reader already on tajweed (from before the colors guide existed) sees it once too
+    if (savedInstanceState == null && pagesMode() == ReaderMode.TAJWEED) {
+      handler.post { TajweedLegendSheet.showOnce(this, supportFragmentManager) }
+    }
 
     initAyahActionPanel()
     if (savedInstanceState?.getBoolean(LAST_SHOWING_AYAH_CARDS) == true) {
@@ -2012,7 +2017,8 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       showTextSize = showingTranslation || ayahCards.isShowing,
       ayahTextSize = quranSettings.ayahTextSize,
       translationTextSize = quranSettings.translationTextSize,
-      isIndoPak = quranSettings.pageType == IndoPakPageProvider.PAGE_TYPE
+      isIndoPak = quranSettings.pageType == IndoPakPageProvider.PAGE_TYPE,
+      showTajweedLegend = !showingTranslation && pagesMode() == ReaderMode.TAJWEED
     )
     val actions = object : MushafMenuActions {
       override fun onScrollReading(scroll: Boolean) {
@@ -2024,6 +2030,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       override fun onMushafEdition(indoPak: Boolean) = switchEdition(indoPak)
 
       override fun onReadingMode() = showReaderModeMenu()
+      override fun onTajweedLegend() = TajweedLegendSheet.show(supportFragmentManager)
       override fun onTranslations() = startTranslationManager()
       override fun onAutoScroll() = startAutoScroll()
       override fun onIndex() = showSuraJumpSheet()
@@ -2398,6 +2405,8 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     if (showingTranslation) switchToQuran()
     hideAyahCards()
     setPagesMode(tajweed)
+    // the first time tajweed is on, say what its colors mean
+    if (tajweed && hasTajweedPages()) TajweedLegendSheet.showOnce(this, supportFragmentManager)
   }
 
   private fun hasTextPages() = quranSettings.pageType == MadaniV2PageProvider.PAGE_TYPE ||

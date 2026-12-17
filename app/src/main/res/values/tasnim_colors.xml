@@ -39,6 +39,15 @@
   <color name="tasnim_primary">#ff1f4e56</color>
   <color name="tasnim_on_primary">#fff7f0e1</color>
   <color name="tasnim_cream">#fff7f0e1</color>
+  <!-- the tajweed mushaf's colors (QPC V4 fonts, first palette), for the colors guide -->
+  <color name="tasnim_tajweed_madd_lazim">#ffb50000</color>
+  <color name="tasnim_tajweed_madd_wajib">#fff40000</color>
+  <color name="tasnim_tajweed_madd_jaiz">#ffff7b00</color>
+  <color name="tasnim_tajweed_madd_tabii">#ffce9e00</color>
+  <color name="tasnim_tajweed_ghunnah">#ff09b000</color>
+  <color name="tasnim_tajweed_qalqalah">#ff2fadff</color>
+  <color name="tasnim_tajweed_tafkhim">#ff3f48e6</color>
+  <color name="tasnim_tajweed_silent">#ffa5a5a5</color>
   <color name="tasnim_card_ink">#ff1c1a16</color>
   <color name="tasnim_card_muted">#ff5a5347</color>
   <color name="tasnim_card_teal">#ff1f4e56</color>

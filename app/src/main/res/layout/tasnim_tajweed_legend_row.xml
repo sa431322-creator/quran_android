@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One tajweed color in the colors guide: its swatch, the rule and what it asks of the reader -->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingTop="10dp"
+    android:paddingBottom="10dp"
+    >
+
+  <View
+      android:id="@+id/tajweed_legend_dot"
+      android:layout_width="22dp"
+      android:layout_height="22dp"
+      android:layout_marginEnd="14dp"
+      android:background="@drawable/tasnim_tajweed_dot"
+      />
+
+  <LinearLayout
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:orientation="vertical"
+      >
+
+    <TextView
+        android:id="@+id/tajweed_legend_name"
+        style="@style/TasnimUiText.Medium"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="?android:attr/textColorPrimary"
+        android:textSize="16sp"
+        />
+
+    <TextView
+        android:id="@+id/tajweed_legend_body"
+        style="@style/TasnimUiText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:textColor="?android:attr/textColorSecondary"
+        android:textSize="13sp"
+        />
+  </LinearLayout>
+</LinearLayout>

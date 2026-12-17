@@ -101,7 +101,9 @@ data class MushafMenuState(
   val ayahTextSize: Int = 15,
   val translationTextSize: Int = 15,
   /** which printed mushaf the pages are: the Madinah one or the IndoPak one */
-  val isIndoPak: Boolean = false
+  val isIndoPak: Boolean = false,
+  /** the pages are in tajweed colors, so «راهنمای رنگ‌ها» can say what each one means */
+  val showTajweedLegend: Boolean = false
 )
 
 /** What the mushaf menu asks of the reader. */
@@ -109,6 +111,7 @@ interface MushafMenuActions {
   fun onScrollReading(scroll: Boolean)
   fun onMushafEdition(indoPak: Boolean)
   fun onReadingMode()
+  fun onTajweedLegend()
   fun onTranslations()
   fun onAutoScroll()
   fun onIndex()
@@ -233,6 +236,11 @@ private fun MushafMenu(state: MushafMenuState, actions: MushafMenuActions, onDis
               SectionTitle(stringResource(R.string.tasnim_menu_section_reading), colors)
               MenuRow(painterResource(R.drawable.ic_tasnim_mushaf), stringResource(R.string.tasnim_menu_reading_mode), colors) {
                 close { actions.onReadingMode() }
+              }
+              if (state.showTajweedLegend) {
+                MenuRow(painterResource(R.drawable.ic_tasnim_palette), stringResource(R.string.tasnim_menu_tajweed_legend), colors) {
+                  close { actions.onTajweedLegend() }
+                }
               }
               MenuRow(painterResource(R.drawable.ic_tasnim_download), stringResource(R.string.tasnim_menu_translations), colors) {
                 close { actions.onTranslations() }
