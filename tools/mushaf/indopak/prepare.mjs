@@ -2,9 +2,9 @@
 //   api/p<N>.json     every word of the "IndoPak 15 lines - Qudratullah" layout (quran.com API,
 //                     mushaf 6), pages 1-610: line, QPC Nastaleeq text and type (word / end)
 //   font.ttf          the IndoPak Nastaleeq (Hanafi, with waqf lazim) font from QUL
-//   ayahinfo.db       the line boxes of the printed IndoPak pages (SHL Info Systems, used by
+//   ayahinfo.db       (only to compare with the print) the line boxes of the printed IndoPak pages (SHL Info Systems, used by
 //                     quran.com's Naskh app): which ayahs each printed line holds, and where
-//   words.txt         every distinct word, for WordWidths.java
+//   words.txt         every distinct word, for WordWidths.java (word widths, to check lines' fit)
 //   print/<N>.png     the printed pages (the same Naskh app's 1280 px images, black ink on
 //                     transparent), N = our page; used to check where each line breaks
 // Files already there are kept, so a second run only fills gaps.

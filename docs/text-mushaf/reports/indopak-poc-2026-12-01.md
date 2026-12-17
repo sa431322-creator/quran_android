@@ -10,7 +10,7 @@ Madinah ones in the page type picker. The Madinah pages are unchanged.
 | pages, ayahs per page, words | QUL "IndoPak 15 lines – Qudratullah" (quran.com API, mushaf 6), 610 pages |
 | text | `text_qpc_nastaleeq` (Unicode letters, shaped by the font) |
 | font | QUL IndoPak Nastaleeq, Hanafi, with waqf lazim, v4.2.2 (bundled, 310 KB) |
-| line breaks | rebuilt from the printed IndoPak pages quran.com's Naskh app shows (SHL Info Systems), from their line boxes (`ayahinfo_1280.db`) |
+| line breaks | QUL's own (since 2026-12-17; before, rebuilt from the Naskh app's print, see below), with rows made for the sura headers the API leaves out on pages 261, 404, 502, 506 and 511 |
 
 The printed set has 612 pages: a cover, the same 610 pages (print page N+1 = our page N), and the
 khatm dua.
@@ -43,7 +43,7 @@ landscape, night mode.
 
 ## Left before it could be merged
 
-1. Word-level line breaks: done (2026-12-03). Every printed page was read by eye and its line ends recorded in `tools/mushaf/indopak/moves.txt` (2,558 corrections on 606 pages); `moves-base.json` guards them against a changed automatic split.
+1. Word-level line breaks: done (2026-12-03), then replaced on 2026-12-17 by QUL's own lines at the user's choice (the Naskh print and QUL differ on 588 pages; the print-based tooling, `moves.txt`, `moves-base.json` and `rv.py`, is in git history before that). Every printed page was read by eye and its line ends recorded in `tools/mushaf/indopak/moves.txt` (2,558 corrections on 606 pages); `moves-base.json` guards them against a changed automatic split.
    one line in three. A check tool can find them from the print's images.
 2. The basmala rows of the pages are drawn in the IndoPak font; the ayah cards still draw theirs in the Madinah basmala font.
 3. Juz starts: done (2026-12-06). The print starts every juz at the top of a page, in 7 places at another ayah than the quarter table (3:92, 5:83, 9:94, 15:2, 27:60, 29:45, 36:22, read from its margin). With those, «جزء ۷» no longer shows on page 121 (all juz 6 in the print), and the same for 201, 261 and 381, and the juz list opens 122, 202, 262 and 382.
