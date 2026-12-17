@@ -125,7 +125,6 @@ fun LiveTvScreen(
         } else {
           LiveVideoPlayer(
             source = source,
-            viewerCount = channel.viewerCount,
             isFullscreen = isFullscreen,
             onToggleFullscreen = { isFullscreen = !isFullscreen },
             onSubtitlesUnavailable = {

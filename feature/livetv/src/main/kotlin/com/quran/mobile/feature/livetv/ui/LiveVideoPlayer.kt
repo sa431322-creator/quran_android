@@ -4,7 +4,6 @@ import android.view.ViewGroup
 import androidx.annotation.OptIn
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -50,7 +49,6 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.quran.labs.androidquran.common.ui.core.LocalTasnimPalette
 import com.quran.labs.androidquran.common.ui.core.Vazirmatn
-import com.quran.labs.androidquran.common.ui.core.formatPersianCount
 import com.quran.mobile.feature.livetv.R
 import com.quran.mobile.feature.livetv.data.LiveStreamSource
 import com.quran.mobile.feature.livetv.player.LivePlayerController
@@ -58,7 +56,7 @@ import com.quran.mobile.feature.livetv.player.LivePlayerState
 import com.quran.mobile.feature.livetv.ui.common.LiveIcons
 
 /**
- * The live video surface with its overlays: «زنده» badge, viewer count, logo watermark
+ * The live video surface with its overlays: «زنده» badge, logo watermark
  * and a control bar (play/pause, mute, Persian subtitles, fullscreen). Live TV has no
  * seek bar; the thin line above the controls only marks the live edge.
  *
@@ -67,7 +65,6 @@ import com.quran.mobile.feature.livetv.ui.common.LiveIcons
 @Composable
 fun LiveVideoPlayer(
   source: LiveStreamSource,
-  viewerCount: Int?,
   isFullscreen: Boolean,
   onToggleFullscreen: () -> Unit,
   onSubtitlesUnavailable: () -> Unit,
@@ -123,16 +120,12 @@ fun LiveVideoPlayer(
         .alpha(0.85f)
     )
 
-    Row(
+    LiveBadge(
       modifier = Modifier
         .align(Alignment.TopStart)
         .padding(12.dp),
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
-      verticalAlignment = Alignment.CenterVertically
-    ) {
-      LiveBadge(pulsing = state == LivePlayerState.Playing)
-      ViewerCount(viewerCount)
-    }
+      pulsing = state == LivePlayerState.Playing
+    )
 
     Column(
       modifier = Modifier
@@ -242,33 +235,6 @@ internal fun LivePlayerSurface(controller: LivePlayerController, modifier: Modif
     update = { it.keepScreenOn = state == LivePlayerState.Playing },
     modifier = modifier
   )
-}
-
-@Composable
-private fun ViewerCount(viewerCount: Int?) {
-  val palette = LocalTasnimPalette.current
-  val count = viewerCount?.let(::formatPersianCount)
-    ?: stringResource(R.string.livetv_viewers_unknown)
-  Row(
-    modifier = Modifier
-      .background(palette.videoBackground.copy(alpha = 0.72f), RoundedCornerShape(12.dp))
-      .padding(horizontal = 10.dp, vertical = 5.dp),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(6.dp)
-  ) {
-    Icon(
-      imageVector = LiveIcons.Viewers,
-      contentDescription = null,
-      tint = palette.onVideo,
-      modifier = Modifier.size(14.dp)
-    )
-    Text(
-      text = stringResource(R.string.livetv_viewers, count),
-      color = palette.onVideo,
-      fontFamily = Vazirmatn,
-      fontSize = 12.sp
-    )
-  }
 }
 
 @Composable

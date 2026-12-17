@@ -21,7 +21,6 @@ object LiveIcons {
   val Subtitles = stroked("M5 5 H19 Q21 5 21 7 V17 Q21 19 19 19 H5 Q3 19 3 17 V7 Q3 5 5 5 Z", "M7 14 H11 M13 14 H17 M7 10 H17")
   val Fullscreen = stroked("M4 9 V4 H9 M15 4 H20 V9 M20 15 V20 H15 M9 20 H4 V15")
   val FullscreenExit = stroked("M9 4 V9 H4 M20 9 H15 V4 M15 20 V15 H20 M4 15 H9 V20")
-  val Viewers = stroked("M2 12 Q12 3 22 12 Q12 21 2 12 Z", CIRCLE_3)
   val Share = stroked(
     "M15.5 5 a2.5 2.5 0 1 0 5 0 a2.5 2.5 0 1 0 -5 0",
     "M3.5 12 a2.5 2.5 0 1 0 5 0 a2.5 2.5 0 1 0 -5 0",
@@ -30,8 +29,6 @@ object LiveIcons {
   )
   val Bell = stroked("M6 16 V11 A6 6 0 0 1 18 11 V16 L20 18 H4 Z", "M10 21 H14")
 }
-
-private const val CIRCLE_3 = "M9 12 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0"
 
 private fun builder() = ImageVector.Builder(
   defaultWidth = 24.dp,

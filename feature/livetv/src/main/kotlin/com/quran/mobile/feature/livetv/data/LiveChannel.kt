@@ -6,7 +6,5 @@ data class LiveChannel(
   val name: String,
   val source: LiveStreamSource,
   /** Today's programs, sorted by start time. */
-  val schedule: List<ScheduleEntry>,
-  /** Concurrent viewers, or null while there is no backend to count them. */
-  val viewerCount: Int? = null
+  val schedule: List<ScheduleEntry>
 )

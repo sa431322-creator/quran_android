@@ -18,9 +18,6 @@
   <string name="livetv_state_off" translatable="false">خاموش</string>
   <string name="livetv_fullscreen" translatable="false">تمام‌صفحه</string>
   <string name="livetv_exit_fullscreen" translatable="false">خروج از تمام‌صفحه</string>
-  <string name="livetv_viewers" translatable="false">%1$s بیننده</string>
-  <!-- shown until a backend reports real viewer counts -->
-  <string name="livetv_viewers_unknown" translatable="false">[تعداد]</string>
   <string name="livetv_share" translatable="false">اشتراک‌گذاری</string>
   <string name="livetv_share_text" translatable="false">%1$s — %2$s، پخش زنده در تسنیم</string>
   <string name="livetv_schedule_title" translatable="false">برنامه های امروز</string>
