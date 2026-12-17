@@ -56,7 +56,7 @@ class ConfiguredRadioStationRepository(
 
     private val QURAN_STATION = RadioStation(
       id = QURAN_ID,
-      name = "رادیو قرآن کریم",
+      name = "مکه",
       description = "پخش زنده",
       isLive = true,
       source = LiveStreamSource.LocalAsset(ConfiguredLiveChannelRepository.SAMPLE_ASSET),
@@ -65,7 +65,7 @@ class ConfiguredRadioStationRepository(
 
     private val SUNNAH_STATION = RadioStation(
       id = SUNNAH_ID,
-      name = "رادیو سنت نبوی",
+      name = "مدینه",
       description = "پخش زنده",
       isLive = true,
       source = LiveStreamSource.LocalAsset(ConfiguredLiveChannelRepository.SAMPLE_ASSET),

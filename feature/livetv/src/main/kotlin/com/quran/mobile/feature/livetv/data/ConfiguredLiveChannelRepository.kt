@@ -59,14 +59,14 @@ class ConfiguredLiveChannelRepository(
 
     private val QURAN_CHANNEL = LiveChannel(
       id = QURAN_ID,
-      name = "شبکهٔ قرآن کریم",
+      name = "مکه",
       source = LiveStreamSource.LocalAsset(SAMPLE_ASSET),
       schedule = emptyList()
     )
 
     private val SUNNAH_CHANNEL = LiveChannel(
       id = SUNNAH_ID,
-      name = "شبکهٔ سنت نبوی",
+      name = "مدینه",
       source = LiveStreamSource.LocalAsset(SAMPLE_ASSET),
       schedule = emptyList()
     )
