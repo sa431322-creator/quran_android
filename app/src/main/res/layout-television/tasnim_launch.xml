@@ -78,7 +78,7 @@
           android:gravity="center_vertical"
           android:orientation="horizontal">
 
-        <!-- logo and name -->
+        <!-- logo and tagline -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -93,26 +93,18 @@
               android:foreground="@drawable/tasnim_logo_ring"
               android:src="@drawable/tasnim_logo" />
 
+          <!-- the closing line under the logo, in place of the name -->
           <TextView
               android:layout_width="wrap_content"
               android:layout_height="wrap_content"
-              android:layout_marginTop="10dp"
-              android:text="@string/app_name"
+              android:layout_marginTop="14dp"
+              android:text="@string/tasnim_footer"
               android:textAppearance="@style/TasnimTitleText"
               android:textColor="@color/tasnim_gold_light"
-              android:textSize="48sp" />
-
-          <TextView
-              android:layout_width="wrap_content"
-              android:layout_height="wrap_content"
-              android:layout_marginTop="8dp"
-              android:text="@string/tasnim_footer"
-              android:textAppearance="@style/TasnimUiText"
-              android:textColor="@color/tasnim_on_continue_muted"
-              android:textSize="16sp" />
+              android:textSize="28sp" />
         </LinearLayout>
 
-        <!-- server notes and the four sections -->
+        <!-- server notes and the eight sections -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -138,7 +130,7 @@
 
           <include layout="@layout/tasnim_announcement_card" />
 
-          <!-- the broadcasts first on TV: they are what a TV is mostly used for -->
+          <!-- the same eight sections as the phone, in the same order (four rows of two) -->
           <LinearLayout
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
@@ -147,14 +139,14 @@
               android:orientation="horizontal">
 
             <TextView
-                android:id="@+id/launch_live"
+                android:id="@+id/launch_mushaf"
                 style="@style/TasnimLaunchTile"
-                android:paddingTop="28dp"
-                android:paddingBottom="28dp"
+                android:paddingTop="14dp"
+                android:paddingBottom="14dp"
                 android:stateListAnimator="@animator/tasnim_tv_focus_scale"
-                android:text="@string/tasnim_section_live"
-                android:textSize="20sp"
-                app:drawableTopCompat="@drawable/ic_tasnim_live">
+                android:text="@string/tasnim_section_mushaf"
+                android:textSize="18sp"
+                app:drawableTopCompat="@drawable/ic_tasnim_mushaf">
 
               <requestFocus />
             </TextView>
@@ -164,46 +156,110 @@
                 android:layout_height="match_parent" />
 
             <TextView
-                android:id="@+id/launch_radio"
+                android:id="@+id/launch_library"
                 style="@style/TasnimLaunchTile"
-                android:paddingTop="28dp"
-                android:paddingBottom="28dp"
+                android:paddingTop="14dp"
+                android:paddingBottom="14dp"
                 android:stateListAnimator="@animator/tasnim_tv_focus_scale"
-                android:text="@string/tasnim_section_radio"
-                android:textSize="20sp"
-                app:drawableTopCompat="@drawable/ic_tasnim_radio" />
+                android:text="@string/tasnim_section_library"
+                android:textSize="18sp"
+                app:drawableTopCompat="@drawable/ic_tasnim_library" />
           </LinearLayout>
 
           <LinearLayout
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
-              android:layout_marginTop="20dp"
+              android:layout_marginTop="14dp"
               android:clipChildren="false"
               android:orientation="horizontal">
 
             <TextView
-                android:id="@+id/launch_mushaf"
+                android:id="@+id/launch_live"
                 style="@style/TasnimLaunchTile"
-                android:paddingTop="28dp"
-                android:paddingBottom="28dp"
+                android:paddingTop="14dp"
+                android:paddingBottom="14dp"
                 android:stateListAnimator="@animator/tasnim_tv_focus_scale"
-                android:text="@string/tasnim_section_mushaf"
-                android:textSize="20sp"
-                app:drawableTopCompat="@drawable/ic_tasnim_mushaf" />
+                android:text="@string/tasnim_section_live"
+                android:textSize="18sp"
+                app:drawableTopCompat="@drawable/ic_tasnim_live" />
 
             <Space
                 android:layout_width="20dp"
                 android:layout_height="match_parent" />
 
             <TextView
-                android:id="@+id/launch_library"
+                android:id="@+id/launch_radio"
                 style="@style/TasnimLaunchTile"
-                android:paddingTop="28dp"
-                android:paddingBottom="28dp"
+                android:paddingTop="14dp"
+                android:paddingBottom="14dp"
                 android:stateListAnimator="@animator/tasnim_tv_focus_scale"
-                android:text="@string/tasnim_section_library"
-                android:textSize="20sp"
-                app:drawableTopCompat="@drawable/ic_tasnim_library" />
+                android:text="@string/tasnim_section_radio"
+                android:textSize="18sp"
+                app:drawableTopCompat="@drawable/ic_tasnim_radio" />
+          </LinearLayout>
+
+          <LinearLayout
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:layout_marginTop="14dp"
+              android:clipChildren="false"
+              android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/launch_makkah"
+                style="@style/TasnimLaunchTile"
+                android:paddingTop="14dp"
+                android:paddingBottom="14dp"
+                android:stateListAnimator="@animator/tasnim_tv_focus_scale"
+                android:text="@string/tasnim_section_makkah"
+                android:textSize="18sp"
+                app:drawableTopCompat="@drawable/ic_tasnim_makkah" />
+
+            <Space
+                android:layout_width="20dp"
+                android:layout_height="match_parent" />
+
+            <TextView
+                android:id="@+id/launch_madinah"
+                style="@style/TasnimLaunchTile"
+                android:paddingTop="14dp"
+                android:paddingBottom="14dp"
+                android:stateListAnimator="@animator/tasnim_tv_focus_scale"
+                android:text="@string/tasnim_section_madinah"
+                android:textSize="18sp"
+                app:drawableTopCompat="@drawable/ic_tasnim_madinah" />
+          </LinearLayout>
+
+          <LinearLayout
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:layout_marginTop="14dp"
+              android:clipChildren="false"
+              android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/launch_articles"
+                style="@style/TasnimLaunchTile"
+                android:paddingTop="14dp"
+                android:paddingBottom="14dp"
+                android:stateListAnimator="@animator/tasnim_tv_focus_scale"
+                android:text="@string/tasnim_section_articles"
+                android:textSize="18sp"
+                app:drawableTopCompat="@drawable/ic_tasnim_articles" />
+
+            <Space
+                android:layout_width="20dp"
+                android:layout_height="match_parent" />
+
+            <TextView
+                android:id="@+id/launch_azkar"
+                style="@style/TasnimLaunchTile"
+                android:paddingTop="14dp"
+                android:paddingBottom="14dp"
+                android:stateListAnimator="@animator/tasnim_tv_focus_scale"
+                android:text="@string/tasnim_section_azkar"
+                android:textSize="18sp"
+                app:drawableTopCompat="@drawable/ic_tasnim_azkar" />
           </LinearLayout>
         </LinearLayout>
       </LinearLayout>

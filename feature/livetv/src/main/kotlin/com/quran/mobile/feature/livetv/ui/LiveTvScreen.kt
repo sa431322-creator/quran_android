@@ -65,11 +65,14 @@ import com.quran.mobile.feature.livetv.ui.common.SegmentedSwitch
 fun LiveTvScreen(
   channels: List<LiveChannel>,
   onBack: () -> Unit,
-  onOpenAudio: () -> Unit
+  onOpenAudio: () -> Unit,
+  initialChannelId: String? = null
 ) {
   var isFullscreen by rememberSaveable { mutableStateOf(false) }
-  // opens on our own channel; the viewer may switch to the Quran channel
-  var selectedId by rememberSaveable { mutableStateOf(channels.first().id) }
+  // opens on the requested channel (Makkah / Madinah from the start screen), else on our own
+  var selectedId by rememberSaveable {
+    mutableStateOf(channels.firstOrNull { it.id == initialChannelId }?.id ?: channels.first().id)
+  }
   val channel = channels.firstOrNull { it.id == selectedId } ?: channels.first()
   val context = LocalContext.current
   val onAir = rememberOnAirIndex(channel.schedule)

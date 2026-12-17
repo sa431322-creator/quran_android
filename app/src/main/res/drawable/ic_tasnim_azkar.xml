@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Prayer beads (azkar), in the style of the other launch icons. Tint it from the layout. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:fillColor="#FFFFFFFF"
+      android:pathData="M7.99,15.45 a1.15,1.15 0 1,0 2.30,0 a1.15,1.15 0 1,0 -2.30,0 Z M5.69,13.62 a1.15,1.15 0 1,0 2.30,0 a1.15,1.15 0 1,0 -2.30,0 Z M4.42,10.97 a1.15,1.15 0 1,0 2.30,0 a1.15,1.15 0 1,0 -2.30,0 Z M4.42,8.03 a1.15,1.15 0 1,0 2.30,0 a1.15,1.15 0 1,0 -2.30,0 Z M5.69,5.38 a1.15,1.15 0 1,0 2.30,0 a1.15,1.15 0 1,0 -2.30,0 Z M7.99,3.55 a1.15,1.15 0 1,0 2.30,0 a1.15,1.15 0 1,0 -2.30,0 Z M10.85,2.90 a1.15,1.15 0 1,0 2.30,0 a1.15,1.15 0 1,0 -2.30,0 Z M13.71,3.55 a1.15,1.15 0 1,0 2.30,0 a1.15,1.15 0 1,0 -2.30,0 Z M16.01,5.38 a1.15,1.15 0 1,0 2.30,0 a1.15,1.15 0 1,0 -2.30,0 Z M17.28,8.03 a1.15,1.15 0 1,0 2.30,0 a1.15,1.15 0 1,0 -2.30,0 Z M17.28,10.97 a1.15,1.15 0 1,0 2.30,0 a1.15,1.15 0 1,0 -2.30,0 Z M16.01,13.62 a1.15,1.15 0 1,0 2.30,0 a1.15,1.15 0 1,0 -2.30,0 Z M13.71,15.45 a1.15,1.15 0 1,0 2.30,0 a1.15,1.15 0 1,0 -2.30,0 Z M10.40,16.70 a1.6,1.6 0 1,0 3.2,0 a1.6,1.6 0 1,0 -3.2,0 Z" />
+  <path
+      android:strokeColor="#FFFFFFFF"
+      android:strokeWidth="1.5"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"
+      android:pathData="M12,17.7 V20.2 M10.6,22.6 L12,20.2 L13.4,22.6" />
+</vector>

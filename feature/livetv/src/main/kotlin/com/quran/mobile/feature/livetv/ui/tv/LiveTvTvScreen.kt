@@ -109,10 +109,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 @Composable
 fun LiveTvTvScreen(
   channels: List<LiveChannel>,
-  onOpenAudio: () -> Unit
+  onOpenAudio: () -> Unit,
+  initialChannelId: String? = null
 ) {
   val context = LocalContext.current
-  var selectedId by rememberSaveable { mutableStateOf(channels.first().id) }
+  // opens on the requested channel (Makkah / Madinah from the start screen), else on our own
+  var selectedId by rememberSaveable {
+    mutableStateOf(channels.firstOrNull { it.id == initialChannelId }?.id ?: channels.first().id)
+  }
   val channel = channels.firstOrNull { it.id == selectedId } ?: channels.first()
   val source = channel.source
   val onAir = rememberOnAirIndex(channel.schedule)

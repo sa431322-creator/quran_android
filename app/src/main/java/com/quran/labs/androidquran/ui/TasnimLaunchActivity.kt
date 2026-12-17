@@ -53,9 +53,10 @@ import com.quran.mobile.feature.livetv.LiveTvActivity
 import com.quran.mobile.feature.livetv.radio.RadioActivity
 
 /**
- * The Tasnim start screen: the logo, the main sections (mushaf, library, live video, radio)
- * and the social links. The mushaf opens [QuranActivity]; live video and radio are phase 2
- * stubs. Links, visible sections, update rules and announcements come from the Tasnim server
+ * The Tasnim start screen: the logo, the eight sections (mushaf, library, live video, radio,
+ * Makkah and Madinah live, articles, azkar) and the social links. The mushaf opens
+ * [QuranActivity]; Makkah and Madinah open the live screen on that channel; azkar is not built
+ * yet. Links, visible sections, update rules and announcements come from the Tasnim server
  * ([TasnimConfigRepository]), with the last copy saved for offline use.
  */
 class TasnimLaunchActivity : AppCompatActivity() {
@@ -64,11 +65,14 @@ class TasnimLaunchActivity : AppCompatActivity() {
   @Inject lateinit var reciters: TasnimReciterRepository
 
   private var updateDialog: AlertDialog? = null
+  private var azkarDialog: AlertDialog? = null
 
   override fun onDestroy() {
     // a dialog left open would leak this activity's window (e.g. on rotation)
     updateDialog?.dismiss()
     updateDialog = null
+    azkarDialog?.dismiss()
+    azkarDialog = null
     super.onDestroy()
   }
 
@@ -97,8 +101,7 @@ class TasnimLaunchActivity : AppCompatActivity() {
     findViewById<View>(R.id.launch_library).setOnClickListener {
       startActivity(Intent(this, LibraryActivity::class.java))
     }
-    // not in the TV layout (articles are phone and tablet only for now)
-    findViewById<View>(R.id.launch_articles)?.setOnClickListener {
+    findViewById<View>(R.id.launch_articles).setOnClickListener {
       startActivity(Intent(this, ArticlesActivity::class.java))
     }
     findViewById<View>(R.id.launch_live).setOnClickListener {
@@ -107,6 +110,9 @@ class TasnimLaunchActivity : AppCompatActivity() {
     findViewById<View>(R.id.launch_radio).setOnClickListener {
       startActivity(Intent(this, RadioActivity::class.java))
     }
+    findViewById<View>(R.id.launch_makkah).setOnClickListener { openLive(LiveTvActivity.CHANNEL_MAKKAH) }
+    findViewById<View>(R.id.launch_madinah).setOnClickListener { openLive(LiveTvActivity.CHANNEL_MADINAH) }
+    findViewById<View>(R.id.launch_azkar).setOnClickListener { showAzkarSoon() }
     findViewById<View>(R.id.launch_menu).setOnClickListener { showMenu(it) }
     findViewById<ImageButton>(R.id.launch_night).apply {
       // the icon shows the current mode (moon in dark, sun in light); tapping toggles it
@@ -248,6 +254,23 @@ class TasnimLaunchActivity : AppCompatActivity() {
     "radio" -> R.drawable.ic_tasnim_radio
     "book" -> R.drawable.ic_tasnim_mushaf
     else -> R.drawable.ic_tasnim_info
+  }
+
+  /** The live screen opened on one channel; without that channel it opens as usual. */
+  private fun openLive(channelId: String) {
+    startActivity(
+      Intent(this, LiveTvActivity::class.java).putExtra(LiveTvActivity.EXTRA_CHANNEL_ID, channelId)
+    )
+  }
+
+  /** Azkar is not built yet: a small window says it is coming. */
+  private fun showAzkarSoon() {
+    azkarDialog?.dismiss()
+    azkarDialog = AlertDialog.Builder(this)
+      .setTitle(R.string.tasnim_section_azkar)
+      .setMessage(R.string.tasnim_azkar_soon_body)
+      .setPositiveButton(R.string.tasnim_close, null)
+      .show()
   }
 
   private fun openMushaf() {

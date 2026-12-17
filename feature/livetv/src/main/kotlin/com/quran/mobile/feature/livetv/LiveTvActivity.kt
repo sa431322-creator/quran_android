@@ -9,6 +9,7 @@ import com.quran.labs.androidquran.common.ui.core.QuranTheme
 import com.quran.labs.androidquran.common.ui.core.isTv
 import com.quran.mobile.feature.livetv.ui.tv.LiveTvTvScreen
 import com.quran.mobile.di.QuranApplicationComponentProvider
+import com.quran.mobile.feature.livetv.data.ConfiguredLiveChannelRepository
 import com.quran.mobile.feature.livetv.data.LiveAvailability
 import com.quran.mobile.feature.livetv.data.LiveChannelRepository
 import com.quran.mobile.feature.livetv.di.LiveTvComponentInterface
@@ -21,6 +22,16 @@ import com.quran.mobile.feature.ads.LocalAdProvider
 import dev.zacsweers.metro.Inject
 
 class LiveTvActivity : AppCompatActivity() {
+
+  companion object {
+    /**
+     * Opens on this channel (one of the repository's ids) instead of our own; an id that is not
+     * in the list (no link in the panel) falls back to the usual first channel.
+     */
+    const val EXTRA_CHANNEL_ID = "channel_id"
+    const val CHANNEL_MAKKAH = ConfiguredLiveChannelRepository.QURAN_ID
+    const val CHANNEL_MADINAH = ConfiguredLiveChannelRepository.SUNNAH_ID
+  }
 
   @Inject
   lateinit var liveChannelRepository: LiveChannelRepository
@@ -54,6 +65,7 @@ class LiveTvActivity : AppCompatActivity() {
       return
     }
 
+    val initialChannelId = intent.getStringExtra(EXTRA_CHANNEL_ID)
     val openAudio = {
       // the switch swaps screens rather than stacking them
       startActivity(Intent(this, RadioActivity::class.java).putExtra(RadioActivity.EXTRA_PLAY, true))
@@ -63,13 +75,18 @@ class LiveTvActivity : AppCompatActivity() {
       QuranTheme {
         if (isTv()) {
           // full screen and driven by the remote (docs/tv/PLAN.md, phase 1); no ads on TV
-          LiveTvTvScreen(channels = channels, onOpenAudio = openAudio)
+          LiveTvTvScreen(
+            channels = channels,
+            onOpenAudio = openAudio,
+            initialChannelId = initialChannelId
+          )
         } else {
           CompositionLocalProvider(LocalAdProvider provides adProvider) {
             LiveTvScreen(
               channels = channels,
               onBack = onBackPressedDispatcher::onBackPressed,
-              onOpenAudio = openAudio
+              onOpenAudio = openAudio,
+              initialChannelId = initialChannelId
             )
           }
         }

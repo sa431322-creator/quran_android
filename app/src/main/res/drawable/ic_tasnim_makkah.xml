@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Kaaba (Makkah live), in the style of the other launch icons. Tint it from the layout. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:strokeColor="#FFFFFFFF"
+      android:strokeWidth="1.7"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"
+      android:pathData="M4,7 L12,4 L20,7 L20,18 L12,21 L4,18 Z M4,7 L12,10 L20,7 M12,10 L12,21 M4,10.5 L12,13.5 L20,10.5" />
+</vector>
