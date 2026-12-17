@@ -20,6 +20,11 @@ object LiveIcons {
   val VolumeOff = stroked("M20 9 V15 H16 L11 19 V5 L16 9 Z", "M3 9.5 L8 14.5 M8 9.5 L3 14.5")
   val Subtitles = stroked("M5 5 H19 Q21 5 21 7 V17 Q21 19 19 19 H5 Q3 19 3 17 V7 Q3 5 5 5 Z", "M7 14 H11 M13 14 H17 M7 10 H17")
   val Fullscreen = stroked("M4 9 V4 H9 M15 4 H20 V9 M20 15 V20 H15 M9 20 H4 V15")
+  /** a screen with a small window in its corner */
+  val PictureInPicture = stroked(
+    "M5 5 H19 Q21 5 21 7 V17 Q21 19 19 19 H5 Q3 19 3 17 V7 Q3 5 5 5 Z",
+    "M5.5 12.5 H11 V16.5 H5.5 Z"
+  )
   val FullscreenExit = stroked("M9 4 V9 H4 M20 9 H15 V4 M15 20 V15 H20 M4 15 H9 V20")
   val Share = stroked(
     "M15.5 5 a2.5 2.5 0 1 0 5 0 a2.5 2.5 0 1 0 -5 0",

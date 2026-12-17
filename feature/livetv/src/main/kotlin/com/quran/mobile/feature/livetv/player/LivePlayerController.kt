@@ -41,6 +41,14 @@ class LivePlayerController(
   private val _hasSubtitles = MutableStateFlow(false)
   val hasSubtitles: StateFlow<Boolean> = _hasSubtitles.asStateFlow()
 
+  /** The picture heights the stream offers (1080, 720, ...), highest first; one or none hides the choice. */
+  private val _qualities = MutableStateFlow<List<Int>>(emptyList())
+  val qualities: StateFlow<List<Int>> = _qualities.asStateFlow()
+
+  /** The height the viewer picked, or null for automatic (the player follows the connection). */
+  private val _quality = MutableStateFlow<Int?>(null)
+  val quality: StateFlow<Int?> = _quality.asStateFlow()
+
   private val listener = object : Player.Listener {
     override fun onPlaybackStateChanged(playbackState: Int) {
       player?.let(::updateState)
@@ -56,6 +64,16 @@ class LivePlayerController(
 
     override fun onTracksChanged(tracks: Tracks) {
       _hasSubtitles.value = tracks.containsType(C.TRACK_TYPE_TEXT)
+      _qualities.value = tracks.groups
+        .filter { it.type == C.TRACK_TYPE_VIDEO }
+        .flatMap { group ->
+          (0 until group.length)
+            .filter { group.isTrackSupported(it) }
+            .map { group.getTrackFormat(it).height }
+        }
+        .filter { it > 0 }
+        .distinct()
+        .sortedDescending()
     }
 
     override fun onPlayerError(error: PlaybackException) {
@@ -83,6 +101,7 @@ class LivePlayerController(
     exoPlayer.addListener(sync)
     exoPlayer.volume = if (_isMuted.value) 0f else 1f
     applySubtitlePreference(exoPlayer)
+    applyQuality(exoPlayer)
     exoPlayer.setMediaItems(LiveStreamMediaItems.playlist(source))
     exoPlayer.repeatMode = if (source.loops) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
     exoPlayer.playWhenReady = true
@@ -108,6 +127,12 @@ class LivePlayerController(
     player?.let(::applySubtitlePreference)
   }
 
+  /** Holds the picture at [height], or lets the player choose again when it is null. */
+  fun setQuality(height: Int?) {
+    _quality.value = height
+    player?.let(::applyQuality)
+  }
+
   /** Re-prepares after an error. */
   fun retry() {
     val player = player ?: return
@@ -126,6 +151,7 @@ class LivePlayerController(
     player = null
     clockSync = null
     _hasSubtitles.value = false
+    _qualities.value = emptyList()
     _state.value = LivePlayerState.Buffering
   }
 
@@ -133,6 +159,23 @@ class LivePlayerController(
     player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
       .setPreferredTextLanguage(SUBTITLE_LANGUAGE)
       .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !_subtitlesEnabled.value)
+      .build()
+  }
+
+  // a height bound on both sides keeps the adaptive stream on that one rendition, and holds
+  // across a rebuild, as an override tied to a track group would not
+  private fun applyQuality(player: Player) {
+    val height = _quality.value
+    player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+      .apply {
+        if (height == null) {
+          clearVideoSizeConstraints()
+          setMinVideoSize(0, 0)
+        } else {
+          setMaxVideoSize(Int.MAX_VALUE, height)
+          setMinVideoSize(0, height)
+        }
+      }
       .build()
   }
 

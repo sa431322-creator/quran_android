@@ -2,10 +2,16 @@ package com.quran.mobile.feature.livetv.ui
 
 import com.quran.mobile.feature.ads.AdBanner
 import com.quran.mobile.feature.ads.AdSlot
+import android.app.Activity
+import android.app.PictureInPictureParams
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
+import android.os.Build
+import android.util.Rational
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -33,6 +39,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,6 +52,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.app.PictureInPictureModeChangedInfo
+import androidx.core.util.Consumer
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -79,6 +88,11 @@ fun LiveTvScreen(
   // the title follows the program the schedule marks as on air
   val programTitle = channel.schedule.getOrNull(onAir)?.title ?: channel.name
 
+  val inPip = rememberInPictureInPicture()
+  // in picture in picture the window holds only the video
+  val videoOnly = isFullscreen || inPip
+  val activity = LocalActivity.current
+
   FullscreenEffect(isFullscreen)
   BackHandler(enabled = isFullscreen) { isFullscreen = false }
 
@@ -89,16 +103,16 @@ fun LiveTvScreen(
       Column(
         modifier = Modifier
           .fillMaxSize()
-          .background(if (isFullscreen) Color.Black else palette.background)
+          .background(if (videoOnly) Color.Black else palette.background)
           .then(
-            if (isFullscreen) {
+            if (videoOnly) {
               Modifier
             } else {
               Modifier.windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
             }
           )
       ) {
-        if (!isFullscreen) {
+        if (!videoOnly) {
           LiveHeader(onBack = onBack) {
             SegmentedSwitch(
               options = listOf(
@@ -111,7 +125,7 @@ fun LiveTvScreen(
           }
         }
 
-        val playerModifier = if (isFullscreen) {
+        val playerModifier = if (videoOnly) {
           Modifier.fillMaxSize()
         } else {
           Modifier
@@ -130,11 +144,15 @@ fun LiveTvScreen(
             onSubtitlesUnavailable = {
               Toast.makeText(context, R.string.livetv_subtitles_unavailable, Toast.LENGTH_SHORT).show()
             },
-            modifier = playerModifier
+            modifier = playerModifier,
+            inPictureInPicture = inPip,
+            onEnterPictureInPicture = activity
+              ?.takeIf { supportsPictureInPicture(it) }
+              ?.let { { enterPictureInPicture(it) } }
           )
         }
 
-        if (!isFullscreen) {
+        if (!videoOnly) {
           Column(
             modifier = Modifier
               .fillMaxWidth()
@@ -201,6 +219,34 @@ private fun FullscreenEffect(isFullscreen: Boolean) {
     }
     onDispose { }
   }
+}
+
+/** Whether the activity is in picture in picture now; it follows the window as it changes. */
+@Composable
+private fun rememberInPictureInPicture(): Boolean {
+  val activity = LocalActivity.current as? ComponentActivity
+  var inPip by remember(activity) {
+    mutableStateOf(Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && activity?.isInPictureInPictureMode == true)
+  }
+  DisposableEffect(activity) {
+    val listener = Consumer<PictureInPictureModeChangedInfo> {
+      inPip = it.isInPictureInPictureMode
+    }
+    activity?.addOnPictureInPictureModeChangedListener(listener)
+    onDispose { activity?.removeOnPictureInPictureModeChangedListener(listener) }
+  }
+  return inPip
+}
+
+private fun supportsPictureInPicture(activity: Activity): Boolean =
+  Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+    activity.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+
+/** A small 16:9 window over other apps; the broadcast keeps playing in it. */
+private fun enterPictureInPicture(activity: Activity) {
+  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+  val params = PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build()
+  runCatching { activity.enterPictureInPictureMode(params) }
 }
 
 private fun shareProgram(context: android.content.Context, channel: LiveChannel, program: String) {

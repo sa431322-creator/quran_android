@@ -1,9 +1,15 @@
 package com.quran.mobile.feature.livetv.ui
 
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityManager
 import androidx.annotation.OptIn
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,17 +20,23 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -32,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -54,11 +67,15 @@ import com.quran.mobile.feature.livetv.data.LiveStreamSource
 import com.quran.mobile.feature.livetv.player.LivePlayerController
 import com.quran.mobile.feature.livetv.player.LivePlayerState
 import com.quran.mobile.feature.livetv.ui.common.LiveIcons
+import kotlinx.coroutines.delay
 
 /**
  * The live video surface with its overlays: «زنده» badge, logo watermark
- * and a control bar (play/pause, mute, Persian subtitles, fullscreen). Live TV has no
- * seek bar; the thin line above the controls only marks the live edge.
+ * and a control bar (play/pause, mute, quality, Persian subtitles, picture in picture,
+ * fullscreen). Live TV has no seek bar. The bar fades out after [CONTROLS_TIMEOUT_MS] untouched
+ * while the video plays, and a tap on the picture brings it back; it stays while the video is
+ * paused, loading or failed, while the quality menu is open and while a screen reader is on.
+ * In picture in picture only the video shows.
  *
  * The player exists only while the screen is started (see [LivePlayerSurface]).
  */
@@ -68,7 +85,10 @@ fun LiveVideoPlayer(
   isFullscreen: Boolean,
   onToggleFullscreen: () -> Unit,
   onSubtitlesUnavailable: () -> Unit,
-  modifier: Modifier = Modifier
+  modifier: Modifier = Modifier,
+  inPictureInPicture: Boolean = false,
+  /** null where the device has no picture in picture */
+  onEnterPictureInPicture: (() -> Unit)? = null
 ) {
   val context = LocalContext.current
   val palette = LocalTasnimPalette.current
@@ -77,8 +97,39 @@ fun LiveVideoPlayer(
   val isMuted by controller.isMuted.collectAsState()
   val subtitlesEnabled by controller.subtitlesEnabled.collectAsState()
   val hasSubtitles by controller.hasSubtitles.collectAsState()
+  val qualities by controller.qualities.collectAsState()
+  val quality by controller.quality.collectAsState()
 
-  Box(modifier = modifier.background(palette.videoBackground)) {
+  var controlsVisible by remember { mutableStateOf(true) }
+  // bumped by every touch, so the countdown starts again
+  var touches by remember { mutableIntStateOf(0) }
+  var qualityMenuOpen by remember { mutableStateOf(false) }
+  val screenReader = remember(context) {
+    (context.getSystemService(AccessibilityManager::class.java))?.isTouchExplorationEnabled == true
+  }
+  val holdControls = state != LivePlayerState.Playing || qualityMenuOpen || screenReader
+  LaunchedEffect(controlsVisible, touches, holdControls) {
+    if (holdControls) {
+      controlsVisible = true
+    } else if (controlsVisible) {
+      delay(CONTROLS_TIMEOUT_MS)
+      controlsVisible = false
+    }
+  }
+  val touched = { touches++ }
+
+  Box(
+    modifier = modifier
+      .background(palette.videoBackground)
+      .clickable(
+        interactionSource = remember { MutableInteractionSource() },
+        indication = null,
+        enabled = !inPictureInPicture
+      ) {
+        controlsVisible = !controlsVisible
+        touched()
+      }
+  ) {
     LivePlayerSurface(controller = controller, modifier = Modifier.fillMaxSize())
 
     when (state) {
@@ -107,6 +158,8 @@ fun LiveVideoPlayer(
       LivePlayerState.Playing, LivePlayerState.Paused -> Unit
     }
 
+    if (inPictureInPicture) return@Box
+
     // the watermark sits on the left of the rtl screen, as on the design
     Image(
       painter = painterResource(R.drawable.livetv_logo),
@@ -127,33 +180,31 @@ fun LiveVideoPlayer(
       pulsing = state == LivePlayerState.Playing
     )
 
+    AnimatedVisibility(
+      visible = controlsVisible,
+      enter = fadeIn(),
+      exit = fadeOut(),
+      modifier = Modifier.align(Alignment.BottomCenter)
+    ) {
     Column(
       modifier = Modifier
-        .align(Alignment.BottomCenter)
         .fillMaxWidth()
         // keeps the controls readable over bright video
         .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f))))
-        .padding(start = 6.dp, end = 6.dp, bottom = 4.dp)
+        .padding(start = 6.dp, end = 6.dp, top = 12.dp, bottom = 4.dp)
     ) {
-      Box(
-        Modifier
-          .fillMaxWidth()
-          .padding(horizontal = 8.dp)
-          .height(3.dp)
-          .background(palette.water, RoundedCornerShape(2.dp))
-      )
       Row(verticalAlignment = Alignment.CenterVertically) {
         val paused = state == LivePlayerState.Paused
         ControlButton(
           icon = if (paused) LiveIcons.Play else LiveIcons.Pause,
           label = stringResource(if (paused) R.string.livetv_play else R.string.livetv_pause),
-          onClick = controller::togglePlayPause,
+          onClick = { touched(); controller.togglePlayPause() },
           enabled = state !is LivePlayerState.Error
         )
         ControlButton(
           icon = if (isMuted) LiveIcons.VolumeOff else LiveIcons.Volume,
           label = stringResource(if (isMuted) R.string.livetv_unmute else R.string.livetv_mute),
-          onClick = controller::toggleMute
+          onClick = { touched(); controller.toggleMute() }
         )
         Text(
           text = stringResource(R.string.livetv_title),
@@ -162,6 +213,38 @@ fun LiveVideoPlayer(
           fontSize = 12.sp,
           modifier = Modifier.weight(1f)
         )
+        // only a stream with more than one picture size has something to choose
+        if (qualities.size > 1) {
+          Box {
+            TextButton(onClick = { touched(); qualityMenuOpen = true }) {
+              Text(
+                text = qualityLabel(quality),
+                color = palette.onVideo,
+                fontFamily = Vazirmatn,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium
+              )
+            }
+            DropdownMenu(expanded = qualityMenuOpen, onDismissRequest = { qualityMenuOpen = false }) {
+              (listOf<Int?>(null) + qualities).forEach { height ->
+                DropdownMenuItem(
+                  text = {
+                    Text(
+                      text = qualityLabel(height),
+                      fontFamily = Vazirmatn,
+                      fontWeight = if (height == quality) FontWeight.Bold else FontWeight.Normal
+                    )
+                  },
+                  onClick = {
+                    controller.setQuality(height)
+                    qualityMenuOpen = false
+                    touched()
+                  }
+                )
+              }
+            }
+          }
+        }
         val subtitlesState = stringResource(
           if (subtitlesEnabled) R.string.livetv_state_on else R.string.livetv_state_off
         )
@@ -169,6 +252,7 @@ fun LiveVideoPlayer(
           icon = LiveIcons.Subtitles,
           label = stringResource(R.string.livetv_subtitles),
           onClick = {
+            touched()
             // a stream without subtitle tracks would make the toggle look broken
             if (!subtitlesEnabled && !hasSubtitles) onSubtitlesUnavailable()
             controller.toggleSubtitles()
@@ -176,17 +260,40 @@ fun LiveVideoPlayer(
           dimmed = !subtitlesEnabled,
           modifier = Modifier.semantics { stateDescription = subtitlesState }
         )
+        if (onEnterPictureInPicture != null) {
+          ControlButton(
+            icon = LiveIcons.PictureInPicture,
+            label = stringResource(R.string.livetv_picture_in_picture),
+            onClick = onEnterPictureInPicture,
+            enabled = state !is LivePlayerState.Error
+          )
+        }
         ControlButton(
           icon = if (isFullscreen) LiveIcons.FullscreenExit else LiveIcons.Fullscreen,
           label = stringResource(
             if (isFullscreen) R.string.livetv_exit_fullscreen else R.string.livetv_fullscreen
           ),
-          onClick = onToggleFullscreen
+          onClick = { touched(); onToggleFullscreen() }
         )
       }
     }
+    }
   }
 }
+
+/** How long the control bar stays after the last touch while the video plays. */
+private const val CONTROLS_TIMEOUT_MS = 3_000L
+
+@Composable
+private fun qualityLabel(height: Int?): String =
+  if (height == null) {
+    stringResource(R.string.livetv_quality_auto)
+  } else {
+    stringResource(R.string.livetv_quality_height, persianDigits(height))
+  }
+
+private fun persianDigits(number: Int): String =
+  number.toString().map { if (it in '0'..'9') '۰' + (it - '0') else it }.joinToString("")
 
 /**
  * Only the video picture of [controller]'s player, shared by the phone and TV screens.

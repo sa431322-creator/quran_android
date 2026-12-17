@@ -1,9 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <application>
-    <!-- configChanges keeps the broadcast running across rotation -->
+    <!-- configChanges keeps the broadcast running across rotation and in and out of
+         picture in picture -->
     <activity
       android:name=".LiveTvActivity"
       android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
+      android:supportsPictureInPicture="true"
+      android:resizeableActivity="true"
       android:exported="false" />
 
     <activity
