@@ -1,7 +1,9 @@
 package com.quran.mobile.feature.livetv
 
 import android.content.Intent
+import android.media.AudioManager
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -42,6 +44,9 @@ class LiveTvActivity : AppCompatActivity() {
   @Inject
   lateinit var adProvider: AdProvider
 
+  /** true while the phone's player is on screen, whose own level answers the side buttons */
+  private var ownVolumeLevel = false
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
 
@@ -81,6 +86,7 @@ class LiveTvActivity : AppCompatActivity() {
             initialChannelId = initialChannelId
           )
         } else {
+          ownVolumeLevel = true
           CompositionLocalProvider(LocalAdProvider provides adProvider) {
             LiveTvScreen(
               channels = channels,
@@ -92,5 +98,26 @@ class LiveTvActivity : AppCompatActivity() {
         }
       }
     }
+  }
+
+  /**
+   * On the phone the side buttons change the media volume quietly, and the player shows the
+   * level on the video instead of the system's panel over it.
+   */
+  override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+    val up = event.keyCode == KeyEvent.KEYCODE_VOLUME_UP
+    val down = event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
+    val audioManager = getSystemService(AudioManager::class.java)
+    if (ownVolumeLevel && (up || down) && audioManager != null && !isInPictureInPictureMode) {
+      if (event.action == KeyEvent.ACTION_DOWN) {
+        audioManager.adjustStreamVolume(
+          AudioManager.STREAM_MUSIC,
+          if (up) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER,
+          0
+        )
+      }
+      return true
+    }
+    return super.dispatchKeyEvent(event)
   }
 }

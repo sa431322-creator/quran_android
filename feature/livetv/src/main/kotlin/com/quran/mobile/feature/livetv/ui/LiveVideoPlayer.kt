@@ -4,28 +4,36 @@ import android.view.ViewGroup
 import android.view.accessibility.AccessibilityManager
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,6 +57,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -71,11 +80,15 @@ import kotlinx.coroutines.delay
 
 /**
  * The live video surface with its overlays: «زنده» badge, logo watermark
- * and a control bar (play/pause, mute, quality, Persian subtitles, picture in picture,
+ * and a control bar (play/pause, volume, quality, Persian subtitles, picture in picture,
  * fullscreen). Live TV has no seek bar. The bar fades out after [CONTROLS_TIMEOUT_MS] untouched
  * while the video plays, and a tap on the picture brings it back; it stays while the video is
  * paused, loading or failed, while the quality menu is open and while a screen reader is on.
  * In picture in picture only the video shows.
+ *
+ * The volume button opens a slider for the phone's media volume beside it, and a long press
+ * mutes. When the side buttons move the volume while the bar is hidden, a level shows for
+ * [LEVEL_TIMEOUT_MS].
  *
  * The player exists only while the screen is started (see [LivePlayerSurface]).
  */
@@ -99,6 +112,9 @@ fun LiveVideoPlayer(
   val hasSubtitles by controller.hasSubtitles.collectAsState()
   val qualities by controller.qualities.collectAsState()
   val quality by controller.quality.collectAsState()
+  val volume = rememberMediaVolume()
+  var volumeOpen by remember { mutableStateOf(false) }
+  var showLevel by remember { mutableStateOf(false) }
 
   var controlsVisible by remember { mutableStateOf(true) }
   // bumped by every touch, so the countdown starts again
@@ -117,6 +133,21 @@ fun LiveVideoPlayer(
     }
   }
   val touched = { touches++ }
+
+  // the slider folds away with the bar
+  LaunchedEffect(controlsVisible) { if (!controlsVisible) volumeOpen = false }
+  // the side buttons moved the volume: raising it ends a mute, and the level shows a moment
+  LaunchedEffect(volume?.changes) {
+    val volume = volume ?: return@LaunchedEffect
+    if (volume.changes == 0) return@LaunchedEffect
+    if (isMuted && volume.level > 0f) controller.toggleMute()
+    if (!controlsVisible) {
+      showLevel = true
+      delay(LEVEL_TIMEOUT_MS)
+    }
+    showLevel = false
+  }
+  val heardLevel = if (isMuted) 0f else volume?.level ?: 1f
 
   Box(
     modifier = modifier
@@ -160,6 +191,17 @@ fun LiveVideoPlayer(
 
     if (inPictureInPicture) return@Box
 
+    AnimatedVisibility(
+      visible = showLevel && !controlsVisible,
+      enter = fadeIn(),
+      exit = fadeOut(),
+      modifier = Modifier
+        .align(Alignment.CenterEnd)
+        .padding(16.dp)
+    ) {
+      VolumeLevel(heardLevel)
+    }
+
     // the watermark sits on the left of the rtl screen, as on the design
     Image(
       painter = painterResource(R.drawable.livetv_logo),
@@ -201,16 +243,33 @@ fun LiveVideoPlayer(
           onClick = { touched(); controller.togglePlayPause() },
           enabled = state !is LivePlayerState.Error
         )
-        ControlButton(
-          icon = if (isMuted) LiveIcons.VolumeOff else LiveIcons.Volume,
-          label = stringResource(if (isMuted) R.string.livetv_unmute else R.string.livetv_mute),
-          onClick = { touched(); controller.toggleMute() }
-        )
+        if (volume == null) {
+          ControlButton(
+            icon = if (isMuted) LiveIcons.VolumeOff else LiveIcons.Volume,
+            label = stringResource(if (isMuted) R.string.livetv_unmute else R.string.livetv_mute),
+            onClick = { touched(); controller.toggleMute() }
+          )
+        } else {
+          VolumeControl(
+            level = heardLevel,
+            open = volumeOpen,
+            muted = isMuted,
+            onToggle = { touched(); volumeOpen = !volumeOpen },
+            onToggleMute = { touched(); controller.toggleMute() },
+            onLevel = {
+              touched()
+              if (isMuted && it > 0f) controller.toggleMute()
+              volume.set(it)
+            }
+          )
+        }
+        // the open slider takes this title's place, so the bar stays on one line
         Text(
-          text = stringResource(R.string.livetv_title),
+          text = if (volumeOpen) "" else stringResource(R.string.livetv_title),
           color = palette.onVideo,
           fontFamily = Vazirmatn,
           fontSize = 12.sp,
+          maxLines = 1,
           modifier = Modifier.weight(1f)
         )
         // only a stream with more than one picture size has something to choose
@@ -283,6 +342,106 @@ fun LiveVideoPlayer(
 
 /** How long the control bar stays after the last touch while the video plays. */
 private const val CONTROLS_TIMEOUT_MS = 3_000L
+
+/** How long the level shows after the side buttons change the volume. */
+private const val LEVEL_TIMEOUT_MS = 2_000L
+
+private fun volumeIcon(level: Float) = when {
+  level <= 0f -> LiveIcons.VolumeOff
+  level < 0.4f -> LiveIcons.VolumeLow
+  else -> LiveIcons.Volume
+}
+
+/** The volume icon (tap opens the slider, a long press mutes) and the slider beside it. */
+@Composable
+private fun VolumeControl(
+  level: Float,
+  open: Boolean,
+  muted: Boolean,
+  onToggle: () -> Unit,
+  onToggleMute: () -> Unit,
+  onLevel: (Float) -> Unit
+) {
+  val palette = LocalTasnimPalette.current
+  val label = stringResource(R.string.livetv_volume)
+  val muteLabel = stringResource(if (muted) R.string.livetv_unmute else R.string.livetv_mute)
+  Row(
+    verticalAlignment = Alignment.CenterVertically,
+    modifier = Modifier
+      .clip(RoundedCornerShape(22.dp))
+      .background(if (open) Color.White.copy(alpha = 0.12f) else Color.Transparent)
+  ) {
+    Box(
+      contentAlignment = Alignment.Center,
+      modifier = Modifier
+        .size(44.dp)
+        .combinedClickable(
+          role = Role.Button,
+          onClickLabel = label,
+          onLongClickLabel = muteLabel,
+          onLongClick = onToggleMute,
+          onClick = onToggle
+        )
+    ) {
+      Icon(
+        imageVector = volumeIcon(level),
+        contentDescription = label,
+        tint = palette.onPrimary,
+        modifier = Modifier.size(22.dp)
+      )
+    }
+    AnimatedVisibility(visible = open, enter = expandHorizontally(), exit = shrinkHorizontally()) {
+      Slider(
+        value = level,
+        onValueChange = onLevel,
+        colors = SliderDefaults.colors(
+          thumbColor = Color.White,
+          activeTrackColor = palette.gold,
+          inactiveTrackColor = Color.White.copy(alpha = 0.3f)
+        ),
+        modifier = Modifier
+          .width(120.dp)
+          .padding(end = 12.dp)
+      )
+    }
+  }
+}
+
+/** A small upright level over the video, for the side buttons. */
+@Composable
+private fun VolumeLevel(level: Float) {
+  val palette = LocalTasnimPalette.current
+  Column(
+    horizontalAlignment = Alignment.CenterHorizontally,
+    modifier = Modifier
+      .clip(RoundedCornerShape(18.dp))
+      .background(Color.Black.copy(alpha = 0.6f))
+      .padding(horizontal = 15.dp, vertical = 10.dp)
+  ) {
+    Box(
+      contentAlignment = Alignment.BottomCenter,
+      modifier = Modifier
+        .width(5.dp)
+        .height(80.dp)
+        .clip(RoundedCornerShape(3.dp))
+        .background(Color.White.copy(alpha = 0.3f))
+    ) {
+      Box(
+        Modifier
+          .fillMaxWidth()
+          .fillMaxHeight(level.coerceIn(0f, 1f))
+          .background(palette.gold)
+      )
+    }
+    Spacer(Modifier.height(8.dp))
+    Icon(
+      imageVector = volumeIcon(level),
+      contentDescription = null,
+      tint = palette.onPrimary,
+      modifier = Modifier.size(18.dp)
+    )
+  }
+}
 
 @Composable
 private fun qualityLabel(height: Int?): String =

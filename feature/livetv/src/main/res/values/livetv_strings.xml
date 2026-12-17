@@ -12,6 +12,7 @@
   <string name="livetv_pause" translatable="false">توقف</string>
   <string name="livetv_mute" translatable="false">بی‌صدا</string>
   <string name="livetv_unmute" translatable="false">صدا</string>
+  <string name="livetv_volume" translatable="false">میزان صدا</string>
   <string name="livetv_subtitles" translatable="false">زیرنویس فارسی</string>
   <string name="livetv_subtitles_unavailable" translatable="false">زیرنویس فارسی برای این پخش در دسترس نیست</string>
   <string name="livetv_state_on" translatable="false">روشن</string>

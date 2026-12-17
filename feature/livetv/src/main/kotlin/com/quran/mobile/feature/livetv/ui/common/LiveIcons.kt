@@ -17,6 +17,7 @@ object LiveIcons {
   val Play = filled("M17 5 V19 L6 12 Z")
   val Pause = filled("M6 5 H10 V19 H6 Z M14 5 H18 V19 H14 Z")
   val Volume = stroked("M20 9 V15 H16 L11 19 V5 L16 9 Z", "M7 9 Q4 12 7 15")
+  val VolumeLow = stroked("M20 9 V15 H16 L11 19 V5 L16 9 Z")
   val VolumeOff = stroked("M20 9 V15 H16 L11 19 V5 L16 9 Z", "M3 9.5 L8 14.5 M8 9.5 L3 14.5")
   val Subtitles = stroked("M5 5 H19 Q21 5 21 7 V17 Q21 19 19 19 H5 Q3 19 3 17 V7 Q3 5 5 5 Z", "M7 14 H11 M13 14 H17 M7 10 H17")
   val Fullscreen = stroked("M4 9 V4 H9 M15 4 H20 V9 M20 15 V20 H15 M9 20 H4 V15")
