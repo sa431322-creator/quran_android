@@ -68,7 +68,8 @@ class RadioActivity : AppCompatActivity() {
             RadioScreen(
               stations = stations,
               playOnOpen = playOnOpen,
-              onBack = onBackPressedDispatcher::onBackPressed
+              onBack = onBackPressedDispatcher::onBackPressed,
+              onOpenVideo = openVideo
             )
           }
         }

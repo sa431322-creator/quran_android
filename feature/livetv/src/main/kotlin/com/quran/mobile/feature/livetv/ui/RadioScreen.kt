@@ -6,7 +6,6 @@ import com.quran.mobile.feature.ads.AdSlot
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,7 +69,12 @@ import com.quran.mobile.feature.livetv.ui.common.rememberOnAirIndex
 
 /** The «پخش زنده» radio screen from the design canvas (Radio.dc.html). */
 @Composable
-fun RadioScreen(stations: List<RadioStation>, onBack: () -> Unit, playOnOpen: Boolean = false) {
+fun RadioScreen(
+  stations: List<RadioStation>,
+  onBack: () -> Unit,
+  onOpenVideo: () -> Unit,
+  playOnOpen: Boolean = false
+) {
   val context = LocalContext.current
   val lifecycleOwner = LocalLifecycleOwner.current
   val connection = remember { RadioConnection(context) }
@@ -112,7 +116,17 @@ fun RadioScreen(stations: List<RadioStation>, onBack: () -> Unit, playOnOpen: Bo
           .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
           .verticalScroll(rememberScrollState())
       ) {
-        LiveHeader(onBack = onBack) { PhaseChip() }
+        // the same switch as the live screen's, on «صوتی» here
+        LiveHeader(onBack = onBack) {
+          SegmentedSwitch(
+            options = listOf(
+              stringResource(R.string.livetv_mode_video),
+              stringResource(R.string.livetv_mode_audio)
+            ),
+            selectedIndex = 1,
+            onSelect = { if (it == 0) onOpenVideo() }
+          )
+        }
         // ad slot: above the station list, 16 dp from the header and the controls below it
         AdBanner(
           slot = AdSlot.RADIO,
@@ -148,21 +162,6 @@ fun RadioScreen(stations: List<RadioStation>, onBack: () -> Unit, playOnOpen: Bo
       }
     }
   }
-}
-
-@Composable
-private fun PhaseChip() {
-  val palette = LocalTasnimPalette.current
-  Text(
-    text = stringResource(R.string.livetv_phase_two),
-    color = palette.chipText,
-    fontFamily = Vazirmatn,
-    fontSize = 12.sp,
-    fontWeight = FontWeight.SemiBold,
-    modifier = Modifier
-      .border(1.dp, palette.chipBorder, RoundedCornerShape(14.dp))
-      .padding(horizontal = 12.dp, vertical = 6.dp)
-  )
 }
 
 @Composable
