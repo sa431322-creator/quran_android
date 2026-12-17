@@ -108,6 +108,11 @@
   <string name="tasnim_share_size_square">مربع</string>
   <string name="tasnim_share_size_portrait">عمودی</string>
   <string name="tasnim_share_size_story">استوری</string>
+  <string name="tasnim_share_video_quality">کیفیت</string>
+  <string name="tasnim_share_video_quality_standard">معمولی</string>
+  <string name="tasnim_share_video_quality_high">بالا</string>
+  <string name="tasnim_share_video_quality_highest">خیلی بالا</string>
+  <string name="tasnim_share_video_quality_fallback">این گوشی ویدیوی «خیلی بالا» نمی‌سازد؛ با کیفیت «بالا» ساخته شد.</string>
   <string name="tasnim_share_background">پس‌زمینه</string>
   <string name="tasnim_share_show">نمایش</string>
   <string name="tasnim_share_text_size">اندازه متن</string>

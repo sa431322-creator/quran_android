@@ -9,6 +9,19 @@ enum class ShareAspect(val width: Int, val height: Int) {
   STORY(1080, 1920)
 }
 
+/**
+ * How big a shared video is: the card is drawn at this [scale] of its 1080-wide layout, so text and
+ * ornaments keep their proportions (720, 1080 or 1440 wide). Images are always 1080 wide.
+ */
+enum class ShareVideoQuality(val scale: Float) {
+  STANDARD(2f / 3f),
+  HIGH(1f),
+  HIGHEST(4f / 3f);
+
+  fun width(aspect: ShareAspect): Int = Math.round(aspect.width * scale)
+  fun height(aspect: ShareAspect): Int = Math.round(aspect.height * scale)
+}
+
 /** Where the text under the ayah comes from. */
 sealed interface TafsirSource {
   val key: String
@@ -37,7 +50,9 @@ data class ShareCardOptions(
   /** videos: a drifting light and a fade between ayahs */
   val videoMotion: Boolean = true,
   /** videos: every ayah on one card, the one being recited in full color and the rest dimmed */
-  val videoAllAyahs: Boolean = false
+  val videoAllAyahs: Boolean = false,
+  /** videos: the picture size (images are always 1080 wide) */
+  val videoQuality: ShareVideoQuality = ShareVideoQuality.HIGH
 )
 
 /** One ayah of the card: its Arabic text and, when chosen, the text shown under it. */
