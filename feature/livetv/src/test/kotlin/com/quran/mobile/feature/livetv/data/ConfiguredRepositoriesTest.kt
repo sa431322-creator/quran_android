@@ -44,7 +44,7 @@ class ConfiguredRepositoriesTest {
   }
 
   @Test
-  fun ourNameAndScheduleComeFromThePanel() {
+  fun ourScheduleComesFromThePanelButNotTheName() {
     val links = StreamLinks(
       ownLive = "https://s.example/live.m3u8",
       ownRadio = "https://s.example/radio",
@@ -56,13 +56,14 @@ class ConfiguredRepositoriesTest {
     )
     val live = ConfiguredLiveChannelRepository { links }
     val channel = live.channels().single()
-    assertThat(channel.name).isEqualTo("شبکهٔ تسنیم")
-    assertThat(live.ownChannelName()).isEqualTo("شبکهٔ تسنیم")
+    // the name is the start screen's, whatever the panel says
+    assertThat(channel.name).isEqualTo("تلویزیون قرآن")
+    assertThat(live.ownChannelName()).isEqualTo("تلویزیون قرآن")
     assertThat(channel.schedule.map { it.title }).containsExactly("صبح", "شب").inOrder()
 
-    // a blank name keeps the placeholder; an empty schedule stays empty (the screen hides it)
+    // an empty schedule stays empty (the screen hides it)
     val station = ConfiguredRadioStationRepository { links }.stations().single()
-    assertThat(station.name).isEqualTo("[نام رادیو]")
+    assertThat(station.name).isEqualTo("رادیو قرآن")
     assertThat(station.schedule).isEmpty()
   }
 

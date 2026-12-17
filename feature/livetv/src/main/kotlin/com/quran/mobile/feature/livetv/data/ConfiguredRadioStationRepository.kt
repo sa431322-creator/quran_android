@@ -8,8 +8,9 @@ import dev.zacsweers.metro.Inject
  * Our own station, the Quran station and the Sunnah station, with the stream links from the admin
  * panel. A station without a link is left out. A build without a server has no links, so our
  * station plays the audio of the bundled sample clip (the radio player ignores its video track)
- * and the other two are left out. Our station's name and schedule come from the admin panel too; the
- * [bracketed] name and the schedule below are what a build without a server shows.
+ * and the other two are left out. The three names are fixed, the same as the start screen's tiles;
+ * our station's schedule comes from the admin panel, and the schedule below is what a build without
+ * a server shows.
  */
 @ContributesBinding(AppScope::class)
 @Inject
@@ -41,7 +42,7 @@ class ConfiguredRadioStationRepository(
 
     private val OWN_STATION = RadioStation(
       id = OWN_ID,
-      name = "[نام رادیو]",
+      name = "رادیو قرآن",
       description = "تلاوت شبانه‌روزی قرآن",
       isLive = true,
       source = LiveStreamSource.LocalAsset(ConfiguredLiveChannelRepository.SAMPLE_ASSET),
@@ -56,7 +57,7 @@ class ConfiguredRadioStationRepository(
 
     private val QURAN_STATION = RadioStation(
       id = QURAN_ID,
-      name = "مکه",
+      name = "پخش زنده مکه",
       description = "پخش زنده",
       isLive = true,
       source = LiveStreamSource.LocalAsset(ConfiguredLiveChannelRepository.SAMPLE_ASSET),
@@ -65,7 +66,7 @@ class ConfiguredRadioStationRepository(
 
     private val SUNNAH_STATION = RadioStation(
       id = SUNNAH_ID,
-      name = "مدینه",
+      name = "پخش زنده مدینه",
       description = "پخش زنده",
       isLive = true,
       source = LiveStreamSource.LocalAsset(ConfiguredLiveChannelRepository.SAMPLE_ASSET),

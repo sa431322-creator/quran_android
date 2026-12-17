@@ -7,9 +7,10 @@ import dev.zacsweers.metro.Inject
 /**
  * Our own channel, the Quran channel and the Sunnah channel, with the stream links from the admin
  * panel. A channel without a link is left out. A build without a server has no links, so our
- * channel plays the clip bundled in assets and the other two are left out. Our channel's name and
- * schedule come from the admin panel too; the [bracketed] name and the schedule below are what a
- * build without a server shows. The Quran and Sunnah channels have no schedule.
+ * channel plays the clip bundled in assets and the other two are left out. The three names are
+ * fixed, the same as the start screen's tiles; our channel's schedule comes from the admin panel,
+ * and the schedule below is what a build without a server shows. The Quran and Sunnah channels
+ * have none.
  */
 @ContributesBinding(AppScope::class)
 @Inject
@@ -45,7 +46,7 @@ class ConfiguredLiveChannelRepository(
 
     private val OWN_CHANNEL = LiveChannel(
       id = OWN_ID,
-      name = "[نام شبکه]",
+      name = "تلویزیون قرآن",
       source = LiveStreamSource.LocalAsset(SAMPLE_ASSET),
       schedule = listOf(
         ScheduleEntry(6 * 60, "تلاوت صبحگاهی"),
@@ -59,14 +60,14 @@ class ConfiguredLiveChannelRepository(
 
     private val QURAN_CHANNEL = LiveChannel(
       id = QURAN_ID,
-      name = "مکه",
+      name = "پخش زنده مکه",
       source = LiveStreamSource.LocalAsset(SAMPLE_ASSET),
       schedule = emptyList()
     )
 
     private val SUNNAH_CHANNEL = LiveChannel(
       id = SUNNAH_ID,
-      name = "مدینه",
+      name = "پخش زنده مدینه",
       source = LiveStreamSource.LocalAsset(SAMPLE_ASSET),
       schedule = emptyList()
     )

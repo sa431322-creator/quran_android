@@ -15,7 +15,7 @@ data class StreamLinks(
   val ownRadioInfo: OwnChannelInfo = OwnChannelInfo()
 )
 
-/** Our own channel's name and daily schedule from the admin panel. */
+/** Our own channel's name and daily schedule from the panel; the app shows the schedule only. */
 data class OwnChannelInfo(
   /** Null or blank: keep the built-in placeholder name. */
   val name: String? = null,
@@ -28,13 +28,12 @@ fun interface StreamLinksProvider {
   fun links(): StreamLinks?
 }
 
-/** The panel's name (unless blank) and schedule, in time order, over the built-in channel. */
-internal fun LiveChannel.withInfo(info: OwnChannelInfo): LiveChannel = copy(
-  name = info.name?.takeIf { it.isNotBlank() } ?: name,
-  schedule = info.schedule.sortedBy { it.startMinute }
-)
+/**
+ * The panel's schedule, in time order, over the built-in channel. The name stays the built-in one,
+ * the same as the start screen's tile, whatever the panel says.
+ */
+internal fun LiveChannel.withInfo(info: OwnChannelInfo): LiveChannel =
+  copy(schedule = info.schedule.sortedBy { it.startMinute })
 
-internal fun RadioStation.withInfo(info: OwnChannelInfo): RadioStation = copy(
-  name = info.name?.takeIf { it.isNotBlank() } ?: name,
-  schedule = info.schedule.sortedBy { it.startMinute }
-)
+internal fun RadioStation.withInfo(info: OwnChannelInfo): RadioStation =
+  copy(schedule = info.schedule.sortedBy { it.startMinute })
