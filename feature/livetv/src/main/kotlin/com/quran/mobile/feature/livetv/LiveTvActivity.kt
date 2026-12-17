@@ -44,8 +44,11 @@ class LiveTvActivity : AppCompatActivity() {
   @Inject
   lateinit var adProvider: AdProvider
 
-  /** true while the phone's player is on screen, whose own level answers the side buttons */
-  private var ownVolumeLevel = false
+  /**
+   * How many of our own players with a volume level are on screen; while one is, the side
+   * buttons go to it instead of the system's panel (a YouTube channel has none).
+   */
+  internal var volumeLevelShown = 0
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -86,7 +89,6 @@ class LiveTvActivity : AppCompatActivity() {
             initialChannelId = initialChannelId
           )
         } else {
-          ownVolumeLevel = true
           CompositionLocalProvider(LocalAdProvider provides adProvider) {
             LiveTvScreen(
               channels = channels,
@@ -108,7 +110,7 @@ class LiveTvActivity : AppCompatActivity() {
     val up = event.keyCode == KeyEvent.KEYCODE_VOLUME_UP
     val down = event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
     val audioManager = getSystemService(AudioManager::class.java)
-    if (ownVolumeLevel && (up || down) && audioManager != null && !isInPictureInPictureMode) {
+    if (volumeLevelShown > 0 && (up || down) && audioManager != null && !isInPictureInPictureMode) {
       if (event.action == KeyEvent.ACTION_DOWN) {
         audioManager.adjustStreamVolume(
           AudioManager.STREAM_MUSIC,

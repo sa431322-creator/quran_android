@@ -32,13 +32,15 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -54,6 +56,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.layout.ContentScale
+import androidx.activity.compose.LocalActivity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -71,6 +74,7 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.quran.labs.androidquran.common.ui.core.LocalTasnimPalette
 import com.quran.labs.androidquran.common.ui.core.Vazirmatn
+import com.quran.mobile.feature.livetv.LiveTvActivity
 import com.quran.mobile.feature.livetv.R
 import com.quran.mobile.feature.livetv.data.LiveStreamSource
 import com.quran.mobile.feature.livetv.player.LivePlayerController
@@ -148,6 +152,13 @@ fun LiveVideoPlayer(
     showLevel = false
   }
   val heardLevel = if (isMuted) 0f else volume?.level ?: 1f
+  // while this player is on screen its own level answers the side buttons
+  val liveActivity = LocalActivity.current as? LiveTvActivity
+  DisposableEffect(liveActivity, volume != null) {
+    val owner = liveActivity?.takeIf { volume != null }
+    owner?.let { it.volumeLevelShown++ }
+    onDispose { owner?.let { it.volumeLevelShown-- } }
+  }
 
   Box(
     modifier = modifier
@@ -263,15 +274,8 @@ fun LiveVideoPlayer(
             }
           )
         }
-        // the open slider takes this title's place, so the bar stays on one line
-        Text(
-          text = if (volumeOpen) "" else stringResource(R.string.livetv_title),
-          color = palette.onVideo,
-          fontFamily = Vazirmatn,
-          fontSize = 12.sp,
-          maxLines = 1,
-          modifier = Modifier.weight(1f)
-        )
+        // empty room between the left and right buttons; the open slider grows into it
+        Spacer(modifier = Modifier.weight(1f))
         // only a stream with more than one picture size has something to choose
         if (qualities.size > 1) {
           Box {
@@ -353,6 +357,7 @@ private fun volumeIcon(level: Float) = when {
 }
 
 /** The volume icon (tap opens the slider, a long press mutes) and the slider beside it. */
+@kotlin.OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun VolumeControl(
   level: Float,
@@ -391,14 +396,36 @@ private fun VolumeControl(
       )
     }
     AnimatedVisibility(visible = open, enter = expandHorizontally(), exit = shrinkHorizontally()) {
+      // a thin gold line and a small white dot, not Material's thick pill
+      val sliderState = remember { SliderState(value = level) }
+      SideEffect { sliderState.value = level }
       Slider(
-        value = level,
+        state = sliderState,
         onValueChange = onLevel,
-        colors = SliderDefaults.colors(
-          thumbColor = Color.White,
-          activeTrackColor = palette.gold,
-          inactiveTrackColor = Color.White.copy(alpha = 0.3f)
-        ),
+        thumb = {
+          Box(
+            Modifier
+              .size(14.dp)
+              .clip(CircleShape)
+              .background(Color.White)
+          )
+        },
+        track = { state ->
+          Box(
+            Modifier
+              .fillMaxWidth()
+              .height(4.dp)
+              .clip(RoundedCornerShape(2.dp))
+              .background(Color.White.copy(alpha = 0.3f))
+          ) {
+            Box(
+              Modifier
+                .fillMaxWidth(state.value.coerceIn(0f, 1f))
+                .fillMaxHeight()
+                .background(palette.gold)
+            )
+          }
+        },
         modifier = Modifier
           .width(120.dp)
           .padding(end = 12.dp)
