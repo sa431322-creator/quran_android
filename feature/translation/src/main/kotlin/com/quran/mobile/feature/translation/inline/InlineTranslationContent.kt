@@ -42,13 +42,18 @@ fun InlineTranslationContent(
   onPreviousAyah: () -> Unit,
   onManageTranslations: () -> Unit,
   modifier: Modifier = Modifier,
+  /**
+   * Tasnim: a bar of its own under the text in place of the two corner buttons, so a long
+   * translation never runs under the ayah controls.
+   */
+  bottomBar: (@Composable () -> Unit)? = null,
   verseContent: @Composable (InlineTranslationBody.Verses) -> Unit
 ) {
   Column(modifier.fillMaxSize().navigationBarsPadding()) {
     if (state.translations.isNotEmpty()) {
       TranslationPicker(state, onManageTranslations)
     }
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxWidth().weight(1f)) {
       when (val body = state.body) {
         InlineTranslationBody.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
         InlineTranslationBody.Empty -> Column(
@@ -62,7 +67,7 @@ fun InlineTranslationContent(
         }
         is InlineTranslationBody.Verses -> verseContent(body)
       }
-      if (state.translations.isNotEmpty()) {
+      if (state.translations.isNotEmpty() && bottomBar == null) {
         FilledTonalIconButton(onClick = onNextAyah, modifier = Modifier.align(AbsoluteAlignment.BottomLeft)) {
           Icon(painterResource(R.drawable.ic_translation_next), stringResource(R.string.next))
         }
@@ -71,6 +76,7 @@ fun InlineTranslationContent(
         }
       }
     }
+    if (state.translations.isNotEmpty()) bottomBar?.invoke()
   }
 }
 

@@ -172,6 +172,11 @@
   <string name="tasnim_menu_section_more" translatable="false">مورد علاقه</string>
   <string name="tasnim_menu_bookmark_page" translatable="false">نشانک این صفحه</string>
   <string name="tasnim_menu_tajweed_legend" translatable="false">راهنمای رنگ‌ها</string>
+  <!-- the bar under the translation and tafsir text -->
+  <string name="tasnim_ayah_nav_previous" translatable="false">آیهٔ قبل</string>
+  <string name="tasnim_ayah_nav_next" translatable="false">آیهٔ بعد</string>
+  <string name="tasnim_ayah_nav_position" translatable="false">آیهٔ %1$s از %2$s</string>
+  <string name="tasnim_ayah_nav_range" translatable="false">آیات %1$s تا %2$s از %3$s</string>
 
   <!-- what each color of the tajweed mushaf means (the colors guide sheet) -->
   <string name="tasnim_tajweed_legend_title" translatable="false">راهنمای رنگ‌های تجوید</string>

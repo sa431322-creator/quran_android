@@ -11,6 +11,11 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -45,6 +50,10 @@ class AyahPersianTafsirFragment : AyahActionFragment() {
   lateinit var persianTafsirRepository: PersianTafsirRepository
 
   private val scope = MainScope()
+  /** what the ayah bar says («آیهٔ ۳ از ۴۳») and whether there is an ayah before and after */
+  private var navPosition by mutableStateOf<String?>(null)
+  private var navHasPrevious by mutableStateOf(false)
+  private var navHasNext by mutableStateOf(false)
   private var loadJob: Job? = null
 
   object Provider : AyahActionFragmentProvider {
@@ -74,11 +83,17 @@ class AyahPersianTafsirFragment : AyahActionFragment() {
     emptyState = view.findViewById(R.id.empty_state)
     progressBar = view.findViewById(R.id.progress)
 
-    val controls = view.findViewById<View>(R.id.controls)
-    controls.findViewById<View>(R.id.next_ayah)
-      .setOnClickListener { readingEventPresenter.selectNextAyah() }
-    controls.findViewById<View>(R.id.previous_ayah)
-      .setOnClickListener { readingEventPresenter.selectPreviousAyah() }
+    val controls = view.findViewById<ComposeView>(R.id.controls)
+    controls.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+    controls.setContent {
+      AyahNavBar(
+        position = navPosition,
+        hasPrevious = navHasPrevious,
+        hasNext = navHasNext,
+        onPrevious = { readingEventPresenter.selectPreviousAyah() },
+        onNext = { readingEventPresenter.selectNextAyah() }
+      )
+    }
 
     ViewCompat.setOnApplyWindowInsetsListener(view) { _, insets ->
       val navBarInsets = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
@@ -106,6 +121,11 @@ class AyahPersianTafsirFragment : AyahActionFragment() {
     val start = start ?: return
     val end = end ?: return
     if (content == null) return
+    (activity as? PagerActivity)?.quranInfo?.let { quranInfo ->
+      navPosition = ayahNavPosition(requireContext(), quranInfo, start, end)
+      navHasPrevious = hasPreviousAyah(end)
+      navHasNext = hasNextAyah(quranInfo, end)
+    }
 
     loadJob?.cancel()
     progressBar?.visibility = View.VISIBLE

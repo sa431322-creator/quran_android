@@ -6,7 +6,10 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -32,6 +35,10 @@ class AyahTranslationFragment : AyahActionFragment() {
   @Inject lateinit var presenterFactory: InlineTranslationPresenterFactory
 
   private val verseRange = MutableStateFlow<VerseRange?>(null)
+  /** what the ayah bar says and allows, kept with the selection */
+  private var navState by mutableStateOf(NavState(null, false, false))
+
+  private data class NavState(val position: String?, val hasPrevious: Boolean, val hasNext: Boolean)
 
   object Provider : AyahActionFragmentProvider {
     override val order = SlidingPagerAdapter.TRANSLATION_PAGE
@@ -56,7 +63,17 @@ class AyahTranslationFragment : AyahActionFragment() {
             state = state,
             onNextAyah = { readingEventPresenter.selectNextAyah(fallback = end) },
             onPreviousAyah = { readingEventPresenter.selectPreviousAyah(fallback = end) },
-            onManageTranslations = { (activity as? PagerActivity)?.startTranslationManager() }
+            onManageTranslations = { (activity as? PagerActivity)?.startTranslationManager() },
+            bottomBar = {
+              val nav = navState
+              AyahNavBar(
+                position = nav.position,
+                hasPrevious = nav.hasPrevious,
+                hasNext = nav.hasNext,
+                onPrevious = { readingEventPresenter.selectPreviousAyah(fallback = end) },
+                onNext = { readingEventPresenter.selectNextAyah(fallback = end) }
+              )
+            }
           ) { verses ->
             key(verses.range) {
               AndroidView(
@@ -93,6 +110,12 @@ class AyahTranslationFragment : AyahActionFragment() {
     if (start != null && end != null) {
       verseRange.value =
         VerseRange(start.sura, start.ayah, end.sura, end.ayah, 1 + abs(quranInfo.diff(start, end)))
+      val context = context ?: return
+      navState = NavState(
+        ayahNavPosition(context, quranInfo, start, end),
+        hasPreviousAyah(end),
+        hasNextAyah(quranInfo, end)
+      )
     }
   }
 }

@@ -55,6 +55,8 @@
   <color name="tasnim_water">#ff5fa9c1</color>
   <color name="tasnim_gold">#ffc8a45e</color>
   <color name="tasnim_gold_light">#ffe3c58a</color>
+  <!-- the arrows of the ayah bar under the translation: gold on the dark pill -->
+  <color name="tasnim_ayah_nav_arrow">#ffe3c58a</color>
   <color name="tasnim_gold_text">#ff7e5a1c</color>
   <color name="tasnim_ornament">#ffb08c45</color>
   <color name="tasnim_card">#fffcf8ef</color>

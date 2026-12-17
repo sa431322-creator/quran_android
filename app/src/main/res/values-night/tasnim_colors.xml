@@ -7,6 +7,8 @@
   <color name="color_control_normal">#898ccadb</color>
   <color name="tasnim_primary">#ff8ccadb</color>
   <color name="tasnim_on_primary">#ff0e1518</color>
+  <!-- the pill is light at night, so the ayah bar's arrows take its text color -->
+  <color name="tasnim_ayah_nav_arrow">#ff0e1518</color>
   <color name="tasnim_ornament">#ff8f7440</color>
   <color name="tasnim_card">#ff1a252a</color>
   <color name="tasnim_border">#ff2a3a40</color>
