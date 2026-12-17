@@ -100,6 +100,31 @@ class ShareCardRendererTest {
   }
 
   @Test
+  fun `video qualities render 720, 1080 and 1440 wide at even sizes`() {
+    val renderer = ShareCardRenderer(context)
+    val expected = mapOf(
+      ShareVideoQuality.STANDARD to listOf(720 to 720, 720 to 900, 720 to 1280),
+      ShareVideoQuality.HIGH to listOf(1080 to 1080, 1080 to 1350, 1080 to 1920),
+      ShareVideoQuality.HIGHEST to listOf(1440 to 1440, 1440 to 1800, 1440 to 2560)
+    )
+    expected.forEach { (quality, sizes) ->
+      ShareAspect.entries.zip(sizes).forEach { (aspect, size) ->
+        assertThat(quality.width(aspect) to quality.height(aspect)).isEqualTo(size)
+        val bitmap = renderer.render(content(1, null), ShareCardOptions(aspect = aspect), scale = quality.scale)
+        assertThat(bitmap.width to bitmap.height).isEqualTo(size)
+        bitmap.recycle()
+      }
+    }
+  }
+
+  @Test
+  fun `without an encoder that fits 1440, only 720 and 1080 are offered`() {
+    // Robolectric has no video encoders
+    assertThat(ShareVideoSupport.supported())
+      .containsExactly(ShareVideoQuality.STANDARD, ShareVideoQuality.HIGH).inOrder()
+  }
+
+  @Test
   fun `ayah numbers use Arabic-Indic digits and tafsir numbers Persian digits`() {
     assertThat(ShareCardRenderer.arabicDigits(255)).isEqualTo("٢٥٥")
     assertThat(ShareCardRenderer.persianDigits(255)).isEqualTo("۲۵۵")

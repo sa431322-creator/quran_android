@@ -94,8 +94,9 @@ class ShareCardRenderer(context: Context) {
     highlight: SuraAyah?,
     arabicSize: Float?
   ): Pair<Bitmap, Float> {
-    val width = (options.aspect.width * scale).toInt().coerceAtLeast(1)
-    val height = (options.aspect.height * scale).toInt().coerceAtLeast(1)
+    // rounded, so 2/3 and 4/3 of the card give exact even sizes (720, 1440) for the video encoder
+    val width = Math.round(options.aspect.width * scale).coerceAtLeast(1)
+    val height = Math.round(options.aspect.height * scale).coerceAtLeast(1)
     val bitmap = createBitmap(width, height)
     val canvas = Canvas(bitmap)
     canvas.scale(scale, scale)

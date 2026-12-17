@@ -128,6 +128,8 @@ class ShareComposerActivity : ComponentActivity() {
   /** bumped when the control panel's backgrounds change, so the picker redraws its swatches */
   private var backgroundsVersion by mutableStateOf(0)
   private var remoteBackgrounds: List<RemoteShareBackground> = emptyList()
+  /** the video qualities this phone's encoder can make; 1440 appears once it is checked */
+  private var videoQualities by mutableStateOf(listOf(ShareVideoQuality.STANDARD, ShareVideoQuality.HIGH))
 
   private var exportJob: Job? = null
   private var loadJob: Job? = null
@@ -169,6 +171,7 @@ class ShareComposerActivity : ComponentActivity() {
       while (exportJob?.isActive == true) exportJob?.join()
       applyRemoteBackgrounds(fresh)
     }
+    lifecycleScope.launch { videoQualities = withContext(Dispatchers.Default) { ShareVideoSupport.supported() } }
     lifecycleScope.launch(Dispatchers.IO) {
       clipBuilder.trimCache()
       val list = audioUtils.getQariList(this@ShareComposerActivity)
@@ -287,6 +290,14 @@ class ShareComposerActivity : ComponentActivity() {
             ),
             selected = options.aspect
           ) { updateOptions(options.copy(aspect = it)) }
+
+          if (mode == ShareMode.VIDEO) {
+            SectionTitle(R.string.tasnim_share_video_quality)
+            ChipRow(
+              videoQualities.map { it to qualityLabel(it) },
+              selected = videoQuality()
+            ) { updateOptions(options.copy(videoQuality = it)) }
+          }
 
           SectionTitle(R.string.tasnim_share_background)
           BackgroundPicker()
@@ -668,6 +679,16 @@ class ShareComposerActivity : ComponentActivity() {
     }
   }
 
+  private fun qualityLabel(quality: ShareVideoQuality): Int = when (quality) {
+    ShareVideoQuality.STANDARD -> R.string.tasnim_share_video_quality_standard
+    ShareVideoQuality.HIGH -> R.string.tasnim_share_video_quality_high
+    ShareVideoQuality.HIGHEST -> R.string.tasnim_share_video_quality_highest
+  }
+
+  /** The chosen quality, or 1080 when this phone cannot make the one saved (e.g. a restored backup). */
+  private fun videoQuality(): ShareVideoQuality =
+    options.videoQuality.takeIf { it in videoQualities } ?: ShareVideoQuality.HIGH
+
   private fun exportRecitation(video: Boolean) {
     val selectedQari = qari ?: return
     if (exportJob?.isActive == true) return
@@ -695,56 +716,80 @@ class ShareComposerActivity : ComponentActivity() {
         progress = ExportProgress.Rendering(0)
         val exporter = RecitationExporter(this@ShareComposerActivity)
         val directory = shareDirectory()
-        val frames = if (video) {
-          val cardOptions = options
-          val allAyahs = cardOptions.videoAllAyahs
-          val tafsirKey = cardOptions.tafsirKey.takeIf { cardOptions.showTafsir }
-          val loaded = loader.load(from, lastAyah, sources, tafsirKey) ?: error("no text")
-          // with every ayah on screen, each frame shows the recited ayah's tafsir; the ayahs keep
-          // the size that fits next to the longest one, so the text does not jump between frames
-          val passageArabicSize = if (allAyahs) {
-            val longest = loaded.verses.maxByOrNull { it.tafsir?.length ?: 0 }?.suraAyah
-            withContext(Dispatchers.Default) { renderer.arabicSizeFor(loaded, cardOptions, longest) }
+        val cardOptions = options
+        val stem = "tasnim_${from.sura}_${from.ayah}-${lastAyah.ayah}"
+        val output = File(directory, if (video) "$stem.mp4" else "$stem.m4a")
+
+        // draws the cards at [quality]'s size and joins them with the recitation
+        suspend fun make(quality: ShareVideoQuality) {
+          val frames = if (video) {
+            val allAyahs = cardOptions.videoAllAyahs
+            val tafsirKey = cardOptions.tafsirKey.takeIf { cardOptions.showTafsir }
+            val loaded = loader.load(from, lastAyah, sources, tafsirKey) ?: error("no text")
+            // with every ayah on screen, each frame shows the recited ayah's tafsir; the ayahs keep
+            // the size that fits next to the longest one, so the text does not jump between frames
+            val passageArabicSize = if (allAyahs) {
+              val longest = loaded.verses.maxByOrNull { it.tafsir?.length ?: 0 }?.suraAyah
+              withContext(Dispatchers.Default) { renderer.arabicSizeFor(loaded, cardOptions, longest) }
+            } else {
+              null
+            }
+            val byAyah = loaded.verses.associateBy { it.suraAyah }
+            val frameDirectory = File(directory, "frames")
+            exporter.clearFrames(frameDirectory)
+            // one card per ayah, written and freed one at a time so long pages fit in memory
+            val cards = LinkedHashMap<SuraAyah, File>()
+            segments.map { it.ayah }.distinct().forEachIndexed { index, ayah ->
+              val verse = byAyah[ayah] ?: loaded.verses.first()
+              val bitmap = withContext(Dispatchers.Default) {
+                if (allAyahs) {
+                  renderer.render(
+                    loaded, cardOptions, scale = quality.scale, highlight = ayah, arabicSize = passageArabicSize
+                  )
+                } else {
+                  renderer.render(loader.forVerse(loaded, verse), cardOptions, scale = quality.scale)
+                }
+              }
+              cards[ayah] = exporter.writeFrame(bitmap, frameDirectory, index)
+              bitmap.recycle()
+            }
+            segments.map { cards.getValue(it.ayah) }
           } else {
             null
           }
-          val byAyah = loaded.verses.associateBy { it.suraAyah }
-          val frameDirectory = File(directory, "frames")
-          exporter.clearFrames(frameDirectory)
-          // one card per ayah, written and freed one at a time so long pages fit in memory
-          val cards = LinkedHashMap<SuraAyah, File>()
-          segments.map { it.ayah }.distinct().forEachIndexed { index, ayah ->
-            val verse = byAyah[ayah] ?: loaded.verses.first()
-            val bitmap = withContext(Dispatchers.Default) {
-              if (allAyahs) {
-                renderer.render(loaded, cardOptions, highlight = ayah, arabicSize = passageArabicSize)
-              } else {
-                renderer.render(loader.forVerse(loaded, verse), cardOptions)
-              }
-            }
-            cards[ayah] = exporter.writeFrame(bitmap, frameDirectory, index)
-            bitmap.recycle()
+
+          val effects = if (frames != null && cardOptions.videoMotion) {
+            val palette = ShareBackgrounds.palette(cardOptions.background)
+            ShareVideoEffects.forVideo(
+              cardBoundaries(segments, frames), palette.base, palette.light, palette.lightAlpha
+            )
+          } else {
+            emptyList()
           }
-          segments.map { cards.getValue(it.ayah) }
-        } else {
-          null
+          exporter.export(segments, frames, effects, output) { percent ->
+            progress = ExportProgress.Rendering(percent)
+          }
         }
 
-        val stem = "tasnim_${from.sura}_${from.ayah}-${lastAyah.ayah}"
-        val output = File(directory, if (video) "$stem.mp4" else "$stem.m4a")
-        val effects = if (frames != null && options.videoMotion) {
-          val palette = ShareBackgrounds.palette(options.background)
-          ShareVideoEffects.forVideo(
-            cardBoundaries(segments, frames), palette.base, palette.light, palette.lightAlpha
-          )
-        } else {
-          emptyList()
-        }
-        exporter.export(segments, frames, effects, output) { percent ->
-          progress = ExportProgress.Rendering(percent)
+        val quality = if (video) videoQuality() else ShareVideoQuality.HIGH
+        var made = quality
+        try {
+          make(quality)
+        } catch (e: CancellationException) {
+          throw e
+        } catch (e: Exception) {
+          // the encoder check can be wrong on some phones: make the usual 1080 video instead
+          if (quality != ShareVideoQuality.HIGHEST) throw e
+          Timber.w(e, "1440 video export failed; trying 1080")
+          toast(R.string.tasnim_share_video_quality_fallback)
+          progress = ExportProgress.Rendering(0)
+          made = ShareVideoQuality.HIGH
+          make(made)
         }
         progress = null
-        shareAnalytics.logShare(if (video) "video" else "audio", from, lastAyah, options)
+        shareAnalytics.logShare(
+          if (video) "video" else "audio", from, lastAyah, cardOptions.copy(videoQuality = made)
+        )
         sendFile(output, if (video) "video/mp4" else "audio/mp4")
       } catch (e: CancellationException) {
         throw e
@@ -835,7 +880,9 @@ class ShareComposerActivity : ComponentActivity() {
       tafsirKey = prefs.getString(KEY_TAFSIR_SOURCE, null) ?: defaults.tafsirKey,
       textScale = prefs.getFloat(KEY_TEXT_SCALE, defaults.textScale).coerceIn(MIN_TEXT_SCALE, MAX_TEXT_SCALE),
       videoMotion = prefs.getBoolean(KEY_VIDEO_MOTION, defaults.videoMotion),
-      videoAllAyahs = prefs.getBoolean(KEY_VIDEO_ALL_AYAHS, defaults.videoAllAyahs)
+      videoAllAyahs = prefs.getBoolean(KEY_VIDEO_ALL_AYAHS, defaults.videoAllAyahs),
+      videoQuality = runCatching { ShareVideoQuality.valueOf(prefs.getString(KEY_VIDEO_QUALITY, null) ?: "") }
+        .getOrDefault(defaults.videoQuality)
     )
   }
 
@@ -865,6 +912,7 @@ class ShareComposerActivity : ComponentActivity() {
       putFloat(KEY_TEXT_SCALE, options.textScale)
       putBoolean(KEY_VIDEO_MOTION, options.videoMotion)
       putBoolean(KEY_VIDEO_ALL_AYAHS, options.videoAllAyahs)
+      putString(KEY_VIDEO_QUALITY, options.videoQuality.name)
     }
   }
 
@@ -889,6 +937,7 @@ class ShareComposerActivity : ComponentActivity() {
     private const val KEY_TAFSIR_SOURCE = "tafsir_source"
     private const val KEY_VIDEO_MOTION = "video_motion"
     private const val KEY_VIDEO_ALL_AYAHS = "video_all_ayahs"
+    private const val KEY_VIDEO_QUALITY = "video_quality"
     private const val KEY_TEXT_SCALE = "text_scale"
     private const val MIN_TEXT_SCALE = 0.7f
     private const val MAX_TEXT_SCALE = 1.5f

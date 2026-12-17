@@ -20,6 +20,7 @@ class ShareAnalytics @Inject constructor(private val analyticsProvider: Analytic
         if (kind == "video") {
           put("motion", it.videoMotion)
           put("all_ayahs", it.videoAllAyahs)
+          put("quality", it.videoQuality.name.lowercase())
         }
       }
     }
