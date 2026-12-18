@@ -1,5 +1,6 @@
 package com.quran.labs.androidquran.model.bookmark
 
+import com.quran.mobile.bookmark.importdata.MobileSyncImportBookmark
 import android.content.Context
 import android.net.Uri
 import androidx.core.content.FileProvider
@@ -527,7 +528,8 @@ class BookmarkImportExportModelTest {
     val pageBounds = quranInfo.getPageBounds(page)
     val importedData = importedData()
 
-    assertThat(importedData.bookmarks).isEmpty()
+    // Tasnim: a page bookmark stays a Favorite too
+    assertThat(importedData.bookmarks).containsExactly(MobileSyncImportBookmark(pageBounds[0], pageBounds[1], 1_000_000L))
     assertThat(importedData.collectionBookmarks.map { link -> link.sura to link.ayah }.distinct())
       .containsExactly(pageBounds[0] to pageBounds[1])
     assertThat(importedData.collections.map { collection -> collection.name })

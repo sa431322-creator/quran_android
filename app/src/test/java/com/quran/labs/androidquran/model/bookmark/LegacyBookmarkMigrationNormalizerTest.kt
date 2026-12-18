@@ -1,5 +1,6 @@
 package com.quran.labs.androidquran.model.bookmark
 
+import com.quran.mobile.bookmark.importdata.MobileSyncImportBookmark
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
@@ -35,7 +36,7 @@ class LegacyBookmarkMigrationNormalizerTest {
 
   @Test
   @Config(qualifiers = "fa")
-  fun `page bookmarks go to old page bookmarks and their tags but not Favorites`() {
+  fun `page bookmarks go to old page bookmarks and their tags and Favorites`() {
     val page = 50
     val pageBounds = quranInfo.getPageBounds(page)
     val oldPageBookmarksName = "Old Page Bookmarks"
@@ -62,7 +63,8 @@ class LegacyBookmarkMigrationNormalizerTest {
       )
     )
 
-    assertThat(data.bookmarks).isEmpty()
+    // Tasnim: a page bookmark stays a Favorite too
+    assertThat(data.bookmarks).containsExactly(MobileSyncImportBookmark(pageBounds[0], pageBounds[1], 1_000_000L))
     assertThat(data.collections.map { collection -> collection.name })
       .containsExactly("Reading", oldPageBookmarksName)
       .inOrder()

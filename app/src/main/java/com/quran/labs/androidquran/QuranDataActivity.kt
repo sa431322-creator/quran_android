@@ -511,7 +511,7 @@ class QuranDataActivity : AppCompatActivity(), SimpleDownloadListener, OnRequest
   }
 
   private fun runListView() {
-    if (!isFinishing && !isDestroyed && launchJob == null) {
+    if (!isFinishing && !isDestroyed) {
       quranDataPresenter.onReaderReady()
       if (isPageRequest) {
         jumpToRequestedPage(intent)

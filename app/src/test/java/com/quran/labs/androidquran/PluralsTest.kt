@@ -35,7 +35,7 @@ class PluralsTest {
     // Unit tests run in the module's folder, so the repository is its parent.
     val declared = File("..").canonicalFile.walkTopDown()
       .onEnter { it.name != "build" && !it.name.startsWith(".") }
-      .filter { it.path.contains("/src/main/res/values/") && it.extension == "xml" }
+      .filter { it.invariantSeparatorsPath.contains("/src/main/res/values/") && it.extension == "xml" }
       .flatMap { Regex("""<plurals\b[^>]*\bname="(\w+)"""").findAll(it.readText()).map { match -> match.groupValues[1] } }
       .toSet()
 
