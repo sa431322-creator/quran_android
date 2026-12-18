@@ -32,10 +32,9 @@ class LegacyBookmarkMigrationNormalizer(
         tagNames
       }
       val state = bookmarkState.getOrPut(normalizedBookmark.suraAyah) { BookmarkState() }
-      // a bookmarked page isn't a Favorite
-      if (!normalizedBookmark.fromPageBookmark) {
-        state.addFavorite(normalizedBookmark.timestamp)
-      }
+      // Tasnim: a bookmarked page stays a Favorite too, as before upstream's 5f324d8dc
+      // (it is also in Old Page Bookmarks)
+      state.addFavorite(normalizedBookmark.timestamp, normalizedBookmark.fromPageBookmark)
       collectionNames.forEach { name -> state.addCollection(name, normalizedBookmark.timestamp) }
     }
 
@@ -117,8 +116,15 @@ class LegacyBookmarkMigrationNormalizer(
       private set
     val collectionTimestamps = linkedMapOf<String, Long>()
 
-    fun addFavorite(timestamp: Long) {
-      favoriteTimestamp = maxOf(timestamp, favoriteTimestamp ?: timestamp)
+    // Tasnim: a page bookmark is a Favorite too, but an ayah's own bookmark keeps its date
+    private var favoriteFromPage = false
+
+    fun addFavorite(timestamp: Long, fromPage: Boolean = false) {
+      val current = favoriteTimestamp
+      if (current == null || (favoriteFromPage && !fromPage) || (favoriteFromPage == fromPage && timestamp > current)) {
+        favoriteTimestamp = timestamp
+        favoriteFromPage = fromPage
+      }
     }
 
     fun addCollection(name: String, timestamp: Long) {

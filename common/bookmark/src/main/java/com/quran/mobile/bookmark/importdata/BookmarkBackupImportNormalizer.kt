@@ -34,12 +34,13 @@ class BookmarkBackupImportNormalizer(
         state.addCollection(name, addedAt ?: normalizedBookmark.timestamp)
       }
       if (normalizedBookmark.fromPageBookmark) {
-        // a bookmarked page isn't a Favorite
         collectionState.addIfAbsent(OldPageBookmarksCollection.NAME, normalizedBookmark.timestamp)
         state.addCollection(OldPageBookmarksCollection.NAME, normalizedBookmark.timestamp)
-      } else if (bookmark.isFavorite != false) {
+      }
+      // Tasnim: a bookmarked page stays a Favorite too, as before upstream's 5f324d8dc
+      if (bookmark.isFavorite != false) {
         val addedAt = bookmark.favoriteTimestamp?.legacyTimestampMillis()
-        state.addFavorite(addedAt ?: normalizedBookmark.timestamp)
+        state.addFavorite(addedAt ?: normalizedBookmark.timestamp, normalizedBookmark.fromPageBookmark)
       }
     }
 
@@ -167,8 +168,15 @@ class BookmarkBackupImportNormalizer(
       private set
     val collectionTimestamps = linkedMapOf<String, Long>()
 
-    fun addFavorite(timestamp: Long) {
-      favoriteTimestamp = maxOf(timestamp, favoriteTimestamp ?: timestamp)
+    // Tasnim: a page bookmark is a Favorite too, but an ayah's own bookmark keeps its date
+    private var favoriteFromPage = false
+
+    fun addFavorite(timestamp: Long, fromPage: Boolean = false) {
+      val current = favoriteTimestamp
+      if (current == null || (favoriteFromPage && !fromPage) || (favoriteFromPage == fromPage && timestamp > current)) {
+        favoriteTimestamp = timestamp
+        favoriteFromPage = fromPage
+      }
     }
 
     fun addCollection(name: String, timestamp: Long) {

@@ -67,7 +67,8 @@ class BookmarkBackupImportNormalizerTest {
   }
 
   @Test
-  fun `older backups restore ayahs to Favorites and pages to Old Page Bookmarks`() = runTest {
+  // Tasnim: pages also stay Favorites (upstream's 5f324d8dc made them Old Page Bookmarks only)
+  fun `older backups restore ayahs to Favorites and pages to Favorites and Old Page Bookmarks`() = runTest {
     val data = normalizer.normalize(
       BookmarkData(
         bookmarks = listOf(
@@ -77,7 +78,10 @@ class BookmarkBackupImportNormalizerTest {
       )
     )
 
-    assertThat(data.bookmarks).containsExactly(MobileSyncImportBookmark(2, 255, 1_000_000L))
+    assertThat(data.bookmarks).containsExactly(
+      MobileSyncImportBookmark(2, 1, 2_000_000L),
+      MobileSyncImportBookmark(2, 255, 1_000_000L)
+    )
     assertThat(data.collectionBookmarks)
       .containsExactly(MobileSyncImportCollectionBookmark("Old Page Bookmarks", 2, 1, 2_000_000L))
   }
