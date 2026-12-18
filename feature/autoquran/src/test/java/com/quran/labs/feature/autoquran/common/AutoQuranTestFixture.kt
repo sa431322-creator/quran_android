@@ -69,7 +69,7 @@ internal class AutoQuranTestFixture(context: Context) {
   }
 
   val recentQariManager = RecentQariManager(context)
-  val currentQariManager = CurrentQariManager(context, QariUtil(pageProvider))
+  val currentQariManager = CurrentQariManager(context, QariUtil(pageProvider, ServerQariSource.None))
   private val audioExtensionDecider = QuranAudioExtensionDecider(object : AudioDecoderCapabilities {
     override fun isOpusSupported(): Boolean = supportsOpus
   })
