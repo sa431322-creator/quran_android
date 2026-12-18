@@ -182,7 +182,8 @@ class BrowsableSurahBuilder @Inject constructor(
     val normalizedQuery = normalizeNameForSearch(query)
     if (normalizedQuery.isEmpty()) return emptyList()
 
-    val searchContexts = listOf(Locale.forLanguageTag("ar"), Locale.ENGLISH).map { locale ->
+    // Tasnim: the app ships only Persian resources, so "fa" stands in for "ar" (as in SuraNameSearch)
+    val searchContexts = listOf(Locale.forLanguageTag("fa"), Locale.ENGLISH).map { locale ->
       val configuration = Configuration(appContext.resources.configuration).apply {
         setLocale(locale)
       }

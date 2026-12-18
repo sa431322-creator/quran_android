@@ -37,6 +37,9 @@ class SuraNameSearchTest {
     assertThat(findSurasByName("بقره", listOf(listOf("الفاتحة", "البقرة")))).containsExactly(2)
     assertThat(findSurasByName("الشوری", persianNames)).containsExactly(3)
     assertThat(findSurasByName("الضحی", listOf(listOf("الضحى")))).containsExactly(1)
+    // Tasnim: an Arabic final yeh finds a Persian final yeh (reciter names)
+    assertThat(findSurasByName("منشاوي", listOf(listOf("منشاوی", "عبدالباسط")))).containsExactly(1)
+    assertThat(findSurasByName("علي", listOf(listOf("علی جابر")))).containsExactly(1)
   }
 
   @Test
