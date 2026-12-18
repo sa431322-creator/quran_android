@@ -343,6 +343,7 @@ dependencies {
   testImplementation(libs.sqldelight.primitive.adapters)
   testImplementation(libs.quran.mobile.sync)
   testImplementation(libs.quran.mobile.sync.engine)
+  testImplementation(libs.compose.ui.test.junit4)
 
   errorprone(libs.errorprone.core)
 

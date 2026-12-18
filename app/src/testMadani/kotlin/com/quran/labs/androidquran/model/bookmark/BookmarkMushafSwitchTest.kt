@@ -20,7 +20,7 @@ import org.robolectric.annotation.LooperMode
 
 @RunWith(RobolectricTestRunner::class)
 @LooperMode(LooperMode.Mode.INSTRUMENTATION_TEST)
-@Config(application = TestApplication::class, sdk = [33], qualifiers = "en")
+@Config(application = TestApplication::class, sdk = [33], qualifiers = "en", shadows = [LegacyFileStat::class])
 class BookmarkMushafSwitchTest {
   @Test
   // Tasnim: Shemerly is not registered in Tasnim, so the switch goes to the IndoPak mushaf.
