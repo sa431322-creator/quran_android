@@ -262,10 +262,13 @@ private fun MushafMenu(state: MushafMenuState, actions: MushafMenuActions, onDis
 
               SectionTitle(stringResource(R.string.tasnim_menu_section_look), colors)
               NightModeRow(state.nightMode, colors) { night -> close { actions.onNightMode(night) } }
-              PageColors(state.pageTheme, state.nightMode, colors,
-                onTheme = { theme -> close { actions.onPageTheme(theme) } },
-                onMore = { close { actions.onMorePageThemes() } }
-              )
+              // the IndoPak print keeps its own look
+              if (!state.isIndoPak) {
+                PageColors(state.pageTheme, state.nightMode, colors,
+                  onTheme = { theme -> close { actions.onPageTheme(theme) } },
+                  onMore = { close { actions.onMorePageThemes() } }
+                )
+              }
 
               if (state.showTextSize) {
                 SectionTitle(stringResource(R.string.tasnim_menu_section_text_size), colors)

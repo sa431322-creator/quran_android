@@ -995,10 +995,11 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     pageSliderArea = findViewById(R.id.page_slider_area)
     pageSlider = findViewById(R.id.page_slider)
     pageSliderBubble = findViewById(R.id.page_slider_bubble)
-    findViewById<TextView>(R.id.page_slider_first).text = QuranUtils.getLocalizedNumber(1)
+    val firstPage = 1 + quranInfo.skip
+    findViewById<TextView>(R.id.page_slider_first).text = QuranUtils.getLocalizedNumber(firstPage)
     findViewById<TextView>(R.id.page_slider_last).text =
       QuranUtils.getLocalizedNumber(quranInfo.numberOfPages)
-    pageSlider.max = quranInfo.numberOfPages - 1
+    pageSlider.max = quranInfo.numberOfPages - firstPage
 
     // the audio bar's height changes (e.g. while playing), so keep the slider above it
     audioStatusBar.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
@@ -1011,7 +1012,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     pageSlider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
       override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
         if (fromUser) {
-          val page = progress + 1
+          val page = progress + firstPage
           pageSliderBubble.text = quranDisplayData.getSuraNameFromPage(this@PagerActivity, page, true) +
               " · " + quranDisplayData.getPageSubtitle(this@PagerActivity, page)
         }
@@ -1028,8 +1029,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       override fun onStopTrackingTouch(seekBar: SeekBar) {
         isDraggingPageSlider = false
         pageSliderBubble.visibility = View.GONE
-        var page = seekBar.progress + 1
-        while (!quranInfo.isValidPage(page) && page < quranInfo.numberOfPages) page++
+        val page = seekBar.progress + firstPage
         viewPager.currentItem = quranInfo.getPositionFromPage(page, isDualPageVisible)
       }
     })
@@ -1037,7 +1037,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
 
   private fun updatePageSlider(page: Int) {
     if (!isDraggingPageSlider) {
-      pageSlider.progress = page - 1
+      pageSlider.progress = page - 1 - quranInfo.skip
     }
   }
 

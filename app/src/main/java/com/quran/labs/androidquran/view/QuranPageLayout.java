@@ -139,7 +139,7 @@ public abstract class QuranPageLayout extends QuranPageWrapperLayout
     }
 
     if (!isLandscape && shouldShowFrame()) {
-      frame = new TasnimPageFrame(context);
+      frame = new TasnimPageFrame(context, isPrintWithOwnFrame());
       frameMenuButton = PageFrameButtons.create(context, this, true);
       frameSearchButton = PageFrameButtons.create(context, this, false);
       if (shouldShowFrameTranslationsButton()) {
@@ -165,6 +165,14 @@ public abstract class QuranPageLayout extends QuranPageWrapperLayout
 
   /** Whether this kind of page takes the ornamental frame in portrait (the mushaf's own pages). */
   protected boolean shouldShowFrame() {
+    return false;
+  }
+
+  /**
+   * Whether the page is a print with its own border and page number: Tasnim's ornament is left
+   * out then, and only the buttons and the sura and juz names stay above the page.
+   */
+  protected boolean isPrintWithOwnFrame() {
     return false;
   }
 

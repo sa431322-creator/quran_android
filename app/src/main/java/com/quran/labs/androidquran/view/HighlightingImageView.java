@@ -132,6 +132,7 @@ public class HighlightingImageView extends AppCompatImageView {
   // inside Tasnim's ornamental page frame: the frame shows the page's labels and keeps clear of
   // the screen's cutouts, so the image draws no labels and needs no room for them
   private boolean isFramed = false;
+  private boolean isPageInfoHidden = false;
 
   private final ImageDrawHelper glyphBoundsDebuggingDrawer = DEBUG_BOUNDS ?
       new GlyphBoundsDebuggingDrawer(() -> ayahCoordinates) : null;
@@ -243,6 +244,11 @@ public class HighlightingImageView extends AppCompatImageView {
     for (Map.Entry<String, List<AyahBounds>> entry: ayahCoordinates.getAyahCoordinates().entrySet()) {
       highlightCoordinates.put(new SingleAyahHighlight(entry.getKey()), entry.getValue());
     }
+  }
+
+  /** Leaves the page info off the image: the print has its own. */
+  public void setPageInfoHidden(boolean hidden) {
+    isPageInfoHidden = hidden;
   }
 
   public void setPagePaperColor(int color) {
@@ -538,7 +544,7 @@ public class HighlightingImageView extends AppCompatImageView {
   }
 
   private void overlayText(Canvas canvas, Matrix matrix) {
-    if (isFramed || overlayParams == null || !initOverlayParams(matrix)) {
+    if (isFramed || isPageInfoHidden || overlayParams == null || !initOverlayParams(matrix)) {
       return;
     }
 

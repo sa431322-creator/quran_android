@@ -20,17 +20,20 @@ import com.quran.labs.androidquran.ui.util.TypefaceManager
  * sura on the left) between the page's menu and search buttons, and the page number in a
  * cartouche under the page. It only draws around the page: the page itself (its script, its
  * lines and ayat) is laid out untouched inside [content].
+ *
+ * A [plain] frame has no ornament at all: only the sura and juz names, in plain text, between the
+ * two buttons. It is for pages printed with their own border and page number (the IndoPak print).
  */
-class TasnimPageFrame(private val context: Context) {
+class TasnimPageFrame @JvmOverloads constructor(private val context: Context, private val plain: Boolean = false) {
 
   private fun dp(value: Float) =
     TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, context.resources.displayMetrics)
 
   /** The band around the page. */
-  val band = dp(13f)
+  val band = if (plain) 0f else dp(13f)
   /** Header and footer rows inside the band. */
   val header = dp(56f)
-  val footer = dp(40f)
+  val footer = if (plain) 0f else dp(40f)
   /** The round buttons at the header's ends. */
   val buttonSize = dp(42f).toInt()
 
@@ -106,16 +109,20 @@ class TasnimPageFrame(private val context: Context) {
 
   /** Where the menu (right) and search (left) buttons go: their top and their inset from the sides. */
   fun buttonTop(): Int = (insetTop + band + (header - buttonSize) / 2f).toInt()
-  fun buttonInset(): Int = (band + gap * 2).toInt()
+  fun buttonInset(): Int = if (plain) dp(12f).toInt() else (band + gap * 2).toInt()
 
   fun draw(canvas: Canvas, width: Int, height: Int) {
     val w = width.toFloat()
     val h = height - insetTop - insetBottom
     canvas.save()
     canvas.translate(0f, insetTop)
-    drawBand(canvas, w, h)
-    drawHeader(canvas, w)
-    drawFooter(canvas, w, h)
+    if (plain) {
+      drawPlainHeader(canvas, w)
+    } else {
+      drawBand(canvas, w, h)
+      drawHeader(canvas, w)
+      drawFooter(canvas, w, h)
+    }
     canvas.restore()
   }
 
@@ -233,6 +240,17 @@ class TasnimPageFrame(private val context: Context) {
     canvas.drawLine(band + gap * 3, ruleY, w - band - gap * 3, ruleY, stroke)
   }
 
+  /** The juz (right) and the sura (left) in plain text between the buttons. */
+  private fun drawPlainHeader(canvas: Canvas, w: Float) {
+    val centerY = header / 2f
+    val height = header * 0.56f
+    val left = buttonInset() + buttonSize + gap * 2
+    val right = w - left
+    val middle = right - (right - left) * 0.4f
+    label(canvas, middle, right, centerY, height, juz, labelTypeface, 0.36f)
+    label(canvas, left, middle, centerY, height, sura, titleTypeface, 0.42f)
+  }
+
   private fun drawFooter(canvas: Canvas, w: Float, h: Float) {
     val centerY = h - band - footer / 2f
     val left = band + gap * 4
@@ -300,11 +318,24 @@ class TasnimPageFrame(private val context: Context) {
     stroke.color = gold
     stroke.strokeWidth = dp(1f)
     canvas.drawPath(path, stroke)
+    label(canvas, left + point, right - point, centerY, height, label, typeface, textScale)
+  }
 
+  /** [label] centered between [left] and [right], shrunk to fit a row [height] high. */
+  private fun label(
+    canvas: Canvas,
+    left: Float,
+    right: Float,
+    centerY: Float,
+    height: Float,
+    label: String,
+    typeface: Typeface?,
+    textScale: Float
+  ) {
     if (label.isEmpty()) return
     text.typeface = typeface
     text.color = ink
-    val available = right - left - point * 2
+    val available = right - left
     // the inked height, harakat and shadda included, has to stay inside the plaque's outline
     val maxInk = height - dp(2.2f) * 2 - dp(3f)
     val fullSize = height * textScale * 1.6f

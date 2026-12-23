@@ -81,6 +81,15 @@ class QuranSettingsFragment : PreferenceFragmentCompat() {
       .forEach { it.addPreferences(preferenceScreen) }
   }
 
+  override fun onResume() {
+    super.onResume()
+    // the IndoPak print has its own look and page info (read here: the page type may have just
+    // been changed from this screen)
+    val isPrint = QuranSettings.getInstance(requireContext()).isIndoPakPrint
+    findPreference<Preference>(Constants.PREF_PAGE_THEME)?.isVisible = !isPrint
+    findPreference<Preference>(Constants.PREF_OVERLAY_PAGE_INFO)?.isVisible = !isPrint
+  }
+
   override fun onCreateView(
     inflater: LayoutInflater,
     container: ViewGroup?,

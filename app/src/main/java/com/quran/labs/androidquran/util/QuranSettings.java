@@ -11,6 +11,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.VisibleForTesting;
 
 import com.quran.common.upgrade.PreferencesUpgrade;
+import com.quran.data.page.provider.indopak.IndoPakPageProvider;
 import com.quran.labs.androidquran.BuildConfig;
 import com.quran.labs.androidquran.R;
 import com.quran.labs.androidquran.data.Constants;
@@ -139,8 +140,15 @@ public class QuranSettings implements PageThemeSettings {
     return prefs.getBoolean(Constants.PREF_HIGHLIGHT_BOOKMARKS, true);
   }
 
+  /** The IndoPak page images: a print with its own border, page number and colors. */
+  public boolean isIndoPakPrint() {
+    return IndoPakPageProvider.PAGE_TYPE.equals(getPageType());
+  }
+
   public boolean shouldOverlayPageInfo() {
-    return prefs.getBoolean(Constants.PREF_OVERLAY_PAGE_INFO, true);
+    // always for the IndoPak print, where the setting is not offered: the sura and juz names above
+    // its page come with the page info (which is never drawn on the page itself)
+    return isIndoPakPrint() || prefs.getBoolean(Constants.PREF_OVERLAY_PAGE_INFO, true);
   }
 
   public void setShouldOverlayPageInfo(boolean shouldOverlay) {
