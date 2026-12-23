@@ -13,13 +13,15 @@
 // Usage:
 //   node tools/mushaf/generate_data_source.mjs                 writes MadaniV2DataSource.kt
 //   node tools/mushaf/generate_data_source.mjs --edition indopak
-//     writes IndoPakDataSource.kt from the IndoPak layout (610 pages)
+//     writes IndoPakDataSource.kt from the line boxes of the printed pages
+//     (tools/mushaf/indopak/.cache/ayahinfo.db, from indopak/prepare.mjs)
 //   node tools/mushaf/generate_data_source.mjs --check <layout.json>
 //     checks the rules: builds tables from <layout.json> and compares them with
 //     MadaniDataSource.kt (only meaningful for a layout of that same print).
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DatabaseSync } from 'node:sqlite';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SOURCE_KT = join(root, 'pages', 'data', 'madani', 'src', 'main', 'kotlin', 'com', 'quran',
@@ -30,17 +32,20 @@ const EDITIONS = {
     title: 'the King Fahd Madinah mushaf V2 (QPC V2, 1421H print)', layoutName: 'the V2 layout',
   },
   indopak: {
-    layout: 'indopak', module: 'indopak', className: 'IndoPakDataSource', pages: 610,
-    title: 'the IndoPak mushaf, 15 lines (Qudratullah print, the one quran.com Naskh app shows)',
-    layoutName: 'the IndoPak layout',
+    module: 'indopak', className: 'IndoPakDataSource', pages: 611, skip: 1,
+    title: 'the printed IndoPak mushaf, 15 lines (the page images quran.com Naskh app shows),\n' +
+      " * in the print's own page numbers: page 1 is the cover, which holds no ayah and is skipped",
+    layoutName: "the print's line boxes",
   },
 };
 const editionAt = process.argv.indexOf('--edition');
 const EDITION = EDITIONS[editionAt > 0 ? process.argv[editionAt + 1] : 'v2'];
 if (!EDITION) throw new Error(`--edition: one of ${Object.keys(EDITIONS).join(', ')}`);
-const LAYOUT = join(root, 'feature', 'mushaf', 'src', 'main', 'assets', 'mushaf', EDITION.layout, 'pages.json');
+const INDOPAK_BOXES = join(root, 'tools', 'mushaf', 'indopak', '.cache', 'ayahinfo.db');
 const OUT = join(root, 'pages', 'data', EDITION.module, 'src', 'main', 'kotlin', 'com', 'quran',
   'labs', 'androidquran', 'pages', 'data', EDITION.module, `${EDITION.className}.kt`);
+
+const layoutFile = (layout) => join(root, 'feature', 'mushaf', 'src', 'main', 'assets', 'mushaf', layout, 'pages.json');
 
 function intArray(kt, name) {
   const body = kt.match(new RegExp(`${name}\\s*=\\s*intArrayOf\\(([\\s\\S]*?)\\)`))[1];
@@ -71,9 +76,30 @@ const PRINTED_JUZ_HEADERS = { 62: 4, 121: 6, 201: 10, 502: 26 };
 /**
  * Where the IndoPak print starts the juz that it starts elsewhere than the quarter table: each at
  * the top of a page, read from its margin («الجزء …») on 2026-12-06. 3:92, 29:45 and 36:22 open
- * pages 62, 402 and 442; 5:83, 9:94, 15:2 and 27:60 open the page after the table's start.
+ * our pages 63, 403 and 443; 5:83, 9:94, 15:2 and 27:60 open the page after the table's start.
  */
 const INDOPAK_JUZ_STARTS = { 4: [3, 92], 7: [5, 83], 11: [9, 94], 14: [15, 2], 20: [27, 60], 21: [29, 45], 23: [36, 22] };
+
+/**
+ * The IndoPak print's pages as a layout: the ayahs whose boxes are on each. An ayah that runs over
+ * from the page before (6:73, onto page 138) belongs to the page it starts on, as the reader's
+ * tables hold it.
+ */
+function indoPakLayout() {
+  const db = new DatabaseSync(INDOPAK_BOXES, { readOnly: true });
+  const rows = db.prepare('select page_number p, sura_number s, ayah_number a from glyphs ' +
+    'group by 1, 2, 3 order by 2, 3, 1').all();
+  const pages = Array.from({ length: EDITION.pages }, (_, i) => ({ p: i + 1, w: [] }));
+  pages[0] = { p: 1, w: [[1, 1, 1]], cover: true };
+  const seen = new Set();
+  for (const { p, s, a } of rows) {
+    if (seen.has(key(s, a))) continue;
+    seen.add(key(s, a));
+    pages[p - 1].w.push([s, a, 1]);
+  }
+  if (seen.size !== 6236) throw new Error(`the print's boxes hold ${seen.size} ayahs`);
+  return { pages };
+}
 
 /** Tables for a layout whose pages carry `w`: runs of [sura, ayah, word count] in reading order. */
 export function buildTables(
@@ -85,6 +111,7 @@ export function buildTables(
   }
   const firstPageOfAyah = new Map();
   for (const page of pages) {
+    if (page.cover) continue;
     for (const [sura, ayah] of page.w) {
       if (!firstPageOfAyah.has(key(sura, ayah))) firstPageOfAyah.set(key(sura, ayah), page.p);
     }
@@ -181,7 +208,7 @@ ${quarterRows.join(',\n')}
 
   override val manzilPageArray: Array<Int> = emptyArray()
   override val haveSidelines: Boolean = false
-  override val pagesToSkip: Int = 0
+  override val pagesToSkip: Int = ${EDITION.skip ?? 0}
 }
 `;
 }
@@ -224,7 +251,7 @@ if (checkAt > 0) {
 // the IndoPak print starts every juz at the top of a page (INDOPAK_JUZ_STARTS), so no page there
 // needs a printed header
 const indoPak = EDITION !== EDITIONS.v2;
-const t = buildTables(JSON.parse(readFileSync(LAYOUT, 'utf8')), quarterStarts, EDITION.pages,
+const t = buildTables(indoPak ? indoPakLayout() : JSON.parse(readFileSync(layoutFile(EDITION.layout), 'utf8')), quarterStarts, EDITION.pages,
   indoPak ? {} : PRINTED_JUZ_HEADERS, indoPak ? INDOPAK_JUZ_STARTS : {});
 mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, kotlin(t, kt));

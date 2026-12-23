@@ -9,7 +9,7 @@ Data and checks for the text (font) mushaf in `feature/mushaf`. Plan: `docs/text
 | `generate_data_source.mjs` | Writes `MadaniV2DataSource.kt` (page of each sura and juz, first ayah of each page, quarters) from the V2 layout. `--check <layout>` checks its rules against the app's V1 tables. |
 | `check_qul_updates.mjs` | Checks QUL for proofread V4 tajweed fonts (see the `check-qul-tajweed` skill). |
 | `review_pages.mjs`, `pages-review.html` | Visual review of tajweed pages. |
-| `indopak/` | The IndoPak text mushaf trial (610 pages): `prepare.mjs` downloads QUL's layout and the font (and the Naskh print, to compare with), `generate_layout.mjs` writes `mushaf/indopak/pages.json` with QUL's lines, `WordWidths.java` measures the words for width checks. Then `generate_data_source.mjs --edition indopak`. See `docs/text-mushaf/reports/indopak-poc-2026-12-01.md`. |
+| `indopak/` | The IndoPak mushaf is page images (files.quran.app, print pages 2–611). `prepare.mjs` downloads the print's line boxes; then `generate_data_source.mjs --edition indopak` writes `IndoPakDataSource.kt` from them. |
 
 ## Verifying the V2 mushaf (`verify/`)
 

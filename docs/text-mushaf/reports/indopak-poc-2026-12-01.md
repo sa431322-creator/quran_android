@@ -1,5 +1,9 @@
 # IndoPak mushaf as text: proof of concept (2026-12-01)
 
+> **Replaced on 2026-12-24.** The user wants the IndoPak mushaf as the printed pages only, so it is now
+> page images in the print's own page numbers (2–611; see `IndoPakPageProvider`). The text edition
+> below, its font, layout and tools are in git history up to 7ec7c9bd9.
+
 Branch `tasnim/indopak-font-poc`. A new page type, **IndoPak (text)** (`indopak`), next to the
 Madinah ones in the page type picker. The Madinah pages are unchanged.
 

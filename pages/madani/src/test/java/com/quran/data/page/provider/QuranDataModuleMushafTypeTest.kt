@@ -6,7 +6,7 @@ import org.junit.Test
 
 class QuranDataModuleMushafTypeTest {
 
-  // Tasnim registers the classic Madani page type, its two Madinah V2 page types and the IndoPak trial
+  // Tasnim registers the classic Madani page type, its two Madinah V2 page types and the IndoPak print
   @Test
   fun `each page type names the mushaf whose page numbers it uses`() {
     val mushafTypes = mapOf(

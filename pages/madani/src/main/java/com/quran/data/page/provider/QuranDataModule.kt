@@ -59,7 +59,7 @@ object QuranDataModule {
     return MadaniV2ImagesPageProvider(tasnimBaseUrl)
   }
 
-  /** The IndoPak mushaf drawn as text (a trial); its pages come from the app's PageViewFactoryProvider. */
+  /** The printed IndoPak mushaf as page images. */
   @JvmStatic
   @Provides
   @IntoMap

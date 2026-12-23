@@ -105,8 +105,11 @@ public class AyahInfoDatabaseHandler {
           getSuraHeadersForPage(page),
           getVerseMarkersForPage(page));
     } else {
+      // the estimate is for the Madinah images, whose databases have each word's glyphs; the
+      // IndoPak print's pages have their own sura headers, and nothing is drawn over them
       return new PageCoordinates(page, bounds,
-          getEstimatedSuraHeadersForPage(page), new ArrayList<>());
+          hasGlyphData ? getEstimatedSuraHeadersForPage(page) : new ArrayList<>(),
+          new ArrayList<>());
     }
   }
 

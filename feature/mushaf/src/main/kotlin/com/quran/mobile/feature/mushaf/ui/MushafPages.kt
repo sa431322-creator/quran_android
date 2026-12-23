@@ -87,8 +87,7 @@ fun MushafFontPage(
     is FontState.Ready -> MushafPageView(
       page = page,
       pageFont = current.family,
-      // an edition with its own basmala text draws it in its own font
-      basmalaFont = if (repository.edition.basmala != null) current.family else basmalaFont,
+      basmalaFont = basmalaFont,
       style = style,
       labels = labels,
       suraHeaderName = suraHeaderName,
@@ -99,10 +98,7 @@ fun MushafFontPage(
       onAyahLongPress = onAyahLongPress,
       hits = hits,
       onGesture = onGesture,
-      showLabels = showLabels,
-      lineMetrics = repository.edition.lineMetrics,
-      basmalaText = repository.edition.basmala,
-      design = repository.edition.design
+      showLabels = showLabels
     )
     FontState.Loading -> PageMessage(
       stringResource(R.string.mushaf_loading),

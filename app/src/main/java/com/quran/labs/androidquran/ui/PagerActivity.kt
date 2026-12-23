@@ -2296,7 +2296,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     val group = 1
     menu.add(group, MENU_MODE_MUSHAF, 0, R.string.tasnim_reader_mushaf)
       .setChecked(!showingTranslation && mode == ReaderMode.MUSHAF)
-    if (hasTajweedPages()) {
+    if (hasTextPages()) {
       menu.add(group, MENU_MODE_TAJWEED, 1, R.string.tasnim_reader_tajweed)
         .setChecked(!showingTranslation && mode == ReaderMode.TAJWEED)
     }
@@ -2326,7 +2326,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
 
   /**
    * The mushaf menu's «مصحف مدینه / مصحف هندی» switch: back to the Madinah page type the reader
-   * left (text or images), or on to the IndoPak pages.
+   * left (text or images), or on to the IndoPak page images.
    */
   private fun switchEdition(indoPak: Boolean) {
     val onIndoPak = quranSettings.pageType == IndoPakPageProvider.PAGE_TYPE
@@ -2369,24 +2369,20 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     hideAyahCards()
     setPagesMode(tajweed)
     // the first time tajweed is on, say what its colors mean
-    if (tajweed && hasTajweedPages()) TajweedLegendSheet.showOnce(this, supportFragmentManager)
+    if (tajweed && hasTextPages()) TajweedLegendSheet.showOnce(this, supportFragmentManager)
   }
 
-  private fun hasTextPages() = quranSettings.pageType == MadaniV2PageProvider.PAGE_TYPE ||
-    quranSettings.pageType == IndoPakPageProvider.PAGE_TYPE
-
-  /** Only the Madinah text pages have a tajweed drawing (the IndoPak trial has none). */
-  private fun hasTajweedPages() = quranSettings.pageType == MadaniV2PageProvider.PAGE_TYPE
+  private fun hasTextPages() = quranSettings.pageType == MadaniV2PageProvider.PAGE_TYPE
 
   /** What is on screen: the cards, or the pages plain or in tajweed. */
   private fun currentMode(): ReaderMode = if (ayahCards.isShowing) ReaderMode.PERSIAN else pagesMode()
 
   /** How the pages are drawn (plain or tajweed). */
   private fun pagesMode(): ReaderMode =
-    if (hasTajweedPages() && TextMushaf.isTajweed(this)) ReaderMode.TAJWEED else ReaderMode.MUSHAF
+    if (hasTextPages() && TextMushaf.isTajweed(this)) ReaderMode.TAJWEED else ReaderMode.MUSHAF
 
   private fun setPagesMode(tajweed: Boolean) {
-    if (hasTajweedPages()) TextMushaf.setTajweed(this, tajweed)
+    if (hasTextPages()) TextMushaf.setTajweed(this, tajweed)
   }
 
   /** The ayah cards, at the selected ayah or the first ayah on the page, under the reader's bars. */
