@@ -191,11 +191,13 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.launch
@@ -344,6 +346,16 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   private val foregroundDisposable = CompositeDisposable()
   private val scope = MainScope()
 
+  /**
+   * The page last asked for. With two pages on the screen the pager only knows their pair, so the
+   * scrolling pages, which show one page at a time, start from this one.
+   */
+  private var requestedPage = 0
+
+  /** The scrolling pages moving to another page, which may be in the pair the pager is on. */
+  private val scrolledPages =
+    MutableSharedFlow<Int>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
   val pagerActivityComponent: PagerActivityComponent by lazy {
     (application as QuranApplication)
       .applicationComponent
@@ -459,8 +471,10 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       )
       viewPager.adapter = pagerAdapter
       // when going from two page per screen to one or vice versa, we adjust the page number,
-      // such that the first page is always selected.
-      val curPage = if (isDualPageVisible) {
+      // such that the first page is always selected (the scrolling pages are on one exact page).
+      val curPage = if (scrollPages.isShowing) {
+        page
+      } else if (isDualPageVisible) {
         quranInfo.mapSinglePageToDualPage(page)
       } else {
         quranInfo.mapDualPageToSinglePage(page)
@@ -629,7 +643,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
 
       override fun onPageSelected(position: Int) {
         Timber.d("onPageSelected(): %d", position)
-        val page = quranInfo.getPageFromPosition(position, isDualPageVisible)
+        val page = readerPageAt(position)
 
         if (quranSettings.shouldDisplayMarkerPopup()) {
           lastPopupTime = QuranDisplayHelper.displayMarkerPopup(
@@ -670,7 +684,9 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     audioStatusBar.visibility = View.VISIBLE
     toggleActionBarVisibility(true)
 
-    if (shouldAdjustPageNumber) {
+    requestedPage = page
+    // the page saved by the scrolling pages is the exact one
+    if (shouldAdjustPageNumber && !ReaderScrollPages.isScrollReading(this)) {
       // when going from two page per screen to one or vice versa, we adjust the page number,
       // such that the first page is always selected.
       val curPage = if (isDualPageVisible) {
@@ -783,14 +799,14 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       val pageChangedListener: OnPageChangeListener =
         object : SimpleOnPageChangeListener() {
           override fun onPageSelected(position: Int) {
-            val page = quranInfo.getPageFromPosition(position, isDualPageVisible)
-            trySend(page)
+            trySend(readerPageAt(position))
           }
         }
       viewPager.addOnPageChangeListener(pageChangedListener)
       awaitClose { viewPager.removeOnPageChangeListener(pageChangedListener) }
     }
       .onStart { emit(currentPage) }
+      .let { merge(it, scrolledPages) }
       .buffer(onBufferOverflow = BufferOverflow.DROP_OLDEST)
       .shareIn(scope, SharingStarted.Eagerly, 1)
 
@@ -1030,7 +1046,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
         isDraggingPageSlider = false
         pageSliderBubble.visibility = View.GONE
         val page = seekBar.progress + firstPage
-        viewPager.currentItem = quranInfo.getPositionFromPage(page, isDualPageVisible)
+        goToPage(page)
       }
     })
   }
@@ -1301,19 +1317,26 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       if (highlightedAyah > 0 && highlightedSura > 0) {
         val highlightedPage = quranInfo.getPageFromSuraAyah(highlightedSura, highlightedAyah)
         if (quranInfo.isValidPage(highlightedPage)) {
-          val pagePosition = quranInfo.getPositionFromPage(highlightedPage, isDualPageVisible)
-          recentPagePresenter.onJump(quranInfo.getPageFromPosition(pagePosition, isDualPageVisible))
+          recentPagePresenter.onJump(visitedPage(highlightedPage))
         }
         // this will jump to the right page automagically
         ensurePage(highlightedSura, highlightedAyah)
       } else {
-        val pagePosition = quranInfo.getPositionFromPage(page, isDualPageVisible)
-        recentPagePresenter.onJump(quranInfo.getPageFromPosition(pagePosition, isDualPageVisible))
-        viewPager.currentItem = pagePosition
+        recentPagePresenter.onJump(visitedPage(page))
+        goToPage(page)
       }
 
       setIntent(intent)
     }
+  }
+
+  /** The page a jump to [page] counts as: the first of its pair, unless one page is read at a time. */
+  private fun visitedPage(page: Int): Int = if (scrollPages.isShowing) {
+    page
+  } else {
+    quranInfo.getPageFromPosition(
+      quranInfo.getPositionFromPage(page, isDualPageVisible), isDualPageVisible
+    )
   }
 
   override fun jumpTo(page: Int) {
@@ -1364,7 +1387,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   }
 
   public override fun onSaveInstanceState(state: Bundle) {
-    val lastPage = quranInfo.getPageFromPosition(viewPager.currentItem, isDualPageVisible)
+    val lastPage = currentPage
     state.putInt(LAST_READ_PAGE, lastPage)
     state.putString(LAST_READING_SESSION_ID, recentPagePresenter.sessionId)
     state.putBoolean(LAST_READING_MODE_IS_TRANSLATION, showingTranslation)
@@ -1600,7 +1623,35 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   }
 
   private val currentPage: Int
-    get() = quranInfo.getPageFromPosition(viewPager.currentItem, isDualPageVisible)
+    get() = readerPageAt(viewPager.currentItem)
+
+  /**
+   * The page being read when the pager is at [position]: the first of the two on the screen, or
+   * with the scrolling pages the very page they are on (or are asked to go to).
+   */
+  private fun readerPageAt(position: Int): Int {
+    val scrolledPage = if (scrollPages.isShowing) {
+      listOf(scrollPages.state.currentPage, requestedPage).firstOrNull { isPageAt(it, position) }
+    } else {
+      null
+    }
+    return scrolledPage ?: quranInfo.getPageFromPosition(position, isDualPageVisible)
+  }
+
+  private fun isPageAt(page: Int, position: Int): Boolean =
+    quranInfo.isValidPage(page) &&
+      quranInfo.getPositionFromPage(page, isDualPageVisible) == position
+
+  /** Goes to [page], also when it is the other page of the pair the pager is already on. */
+  private fun goToPage(page: Int) {
+    requestedPage = page
+    val position = quranInfo.getPositionFromPage(page, isDualPageVisible)
+    if (position != viewPager.currentItem) {
+      viewPager.currentItem = position
+    } else if (scrollPages.isShowing && scrollPages.state.currentPage != page) {
+      scrollPages.showPage(page)
+    }
+  }
 
   private fun updateActionBarSpinner() {
     if (translationNames.isEmpty()) {
@@ -1672,10 +1723,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   private fun ensurePage(sura: Int, ayah: Int) {
     val page = quranInfo.getPageFromSuraAyah(sura, ayah)
     if (quranInfo.isValidPage(page)) {
-      val position = quranInfo.getPositionFromPage(page, isDualPageVisible)
-      if (position != viewPager.currentItem) {
-        viewPager.currentItem = position
-      }
+      goToPage(page)
     }
   }
 
@@ -1738,8 +1786,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   }
 
   override fun onPlayPressed() {
-    val position = viewPager.currentItem
-    val page = quranInfo.getPageFromPosition(position, isDualPageVisible)
+    val page = currentPage
 
     // log the event
     quranEventLogger.logAudioPlayback(
@@ -1925,7 +1972,9 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
 
   private fun currentPageTarget(): ReadingBookmarkTarget.Page {
     val page = currentPage
-    val otherPage = (page + 1).takeIf { isDualPageVisible && quranInfo.isValidPage(it) }
+    val otherPage = (page + 1).takeIf {
+      isDualPageVisible && !scrollPages.isShowing && quranInfo.isValidPage(it)
+    }
     return ReadingBookmarkTarget.Page(page, otherPage)
   }
 
@@ -2346,8 +2395,10 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
    */
   private fun switchMushaf(pageType: String) {
     // the scrolling layer may be ahead of the pager underneath it
-    val readerPage = if (scrollPages.isShowing) scrollPages.state.currentPage else currentPage
-    val start = selectionStart ?: quranInfo.getPageBounds(readerPage).let { SuraAyah(it[0], it[1]) }
+    val readerPage = currentPage
+    val start = selectionStart
+      ?: switchedAyah()
+      ?: quranInfo.getPageBounds(readerPage).let { SuraAyah(it[0], it[1]) }
     val target = QuranInfo(
       if (pageType == IndoPakPageProvider.PAGE_TYPE) IndoPakDataSource() else MadaniV2DataSource()
     )
@@ -2355,9 +2406,26 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     quranSettings.pageType = pageType
     val home = Intent(this, TasnimLaunchActivity::class.java)
       .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-    val reader = Intent(this, PagerActivity::class.java).putExtra("page", page)
+    val reader = Intent(this, PagerActivity::class.java)
+      .putExtra("page", page)
+      .putExtra(EXTRA_SWITCHED_SURA, start.sura)
+      .putExtra(EXTRA_SWITCHED_AYAH, start.ayah)
     startActivities(arrayOf(home, reader))
     finish()
+  }
+
+  /**
+   * The ayah this print was opened at by [switchMushaf], while the reader is still on its page:
+   * switching back returns to where the reader was, not to the page of this page's first ayah.
+   */
+  private fun switchedAyah(): SuraAyah? {
+    val sura = intent.getIntExtra(EXTRA_SWITCHED_SURA, 0)
+    val ayah = intent.getIntExtra(EXTRA_SWITCHED_AYAH, 0)
+    if (sura < 1 || ayah < 1) return null
+    val page = quranInfo.getPageFromSuraAyah(sura, ayah)
+    val onItsPage =
+      if (scrollPages.isShowing) page == currentPage else isPageAt(page, viewPager.currentItem)
+    return if (onItsPage) SuraAyah(sura, ayah) else null
   }
 
   /** The reader's own pages, plain or in tajweed colors. */
@@ -2437,14 +2505,19 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     updateScrollPagesSettings()
     scrollPages.state.lastPage = quranInfo.numberOfPages
     scrollPages.onSelection(selectionStart)
-    scrollPages.show(currentPage)
+    val page = requestedPage.takeIf { isPageAt(it, viewPager.currentItem) } ?: currentPage
+    scrollPages.show(page)
+    onScrolledTo(page)
   }
 
   /** Back to the reader's pages, on the page the text had reached. */
   private fun hideScrollPages() {
     if (!scrollPages.isShowing) return
-    showPageBehindScrollPages(scrollPages.state.currentPage)
+    val page = scrollPages.state.currentPage
+    showPageBehindScrollPages(page)
     scrollPages.hide()
+    requestedPage = page
+    scrolledPages.tryEmit(currentPage)
     onAutoScrollBackCallback.isEnabled = false
   }
 
@@ -2485,6 +2558,14 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     }
   }
 
+  /** The bars and the last read page follow the scrolling pages, also within the pager's pair. */
+  private fun onScrolledTo(page: Int) {
+    requestedPage = page
+    updateActionBarTitle(page)
+    updatePageSlider(page)
+    scrolledPages.tryEmit(page)
+  }
+
   private fun updateScrollPagesSettings() {
     scrollPages.updateSettings(
       nightMode = quranSettings.isNightMode,
@@ -2496,7 +2577,10 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
 
   /** What the scrolling pages ask of the reader: the same as a touch on one of its pages. */
   private inner class ScrollPagesHandler : ScrollPagesActions {
-    override fun onPage(page: Int) = showPageBehindScrollPages(page)
+    override fun onPage(page: Int) {
+      showPageBehindScrollPages(page)
+      onScrolledTo(page)
+    }
 
     override fun onTap() {
       if (scrollPages.state.auto) {
@@ -2707,6 +2791,8 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     const val EXTRA_JUMP_TO_TRANSLATION: String = "jumpToTranslation"
     const val EXTRA_HIGHLIGHT_SURA: String = "highlightSura"
     const val EXTRA_HIGHLIGHT_AYAH: String = "highlightAyah"
+    private const val EXTRA_SWITCHED_SURA = "switchedSura"
+    private const val EXTRA_SWITCHED_AYAH = "switchedAyah"
     const val LAST_WAS_DUAL_PAGES: String = "wasDualPages"
 
     private const val DEFAULT_HIDE_AFTER_TIME: Long = 2000
