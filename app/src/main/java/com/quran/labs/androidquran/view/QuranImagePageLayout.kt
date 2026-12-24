@@ -10,6 +10,7 @@ import androidx.core.content.ContextCompat
 import com.quran.labs.androidquran.ui.helpers.AyahSelectedListener
 import com.quran.labs.androidquran.ui.util.PageController
 import com.quran.labs.androidquran.util.QuranSettings
+import com.quran.labs.androidquran.common.ui.core.isTv
 import kotlin.math.hypot
 
 /**
@@ -71,6 +72,9 @@ open class QuranImagePageLayout(context: Context) : QuranPageLayout(context) {
     imageView.setOnTouchListener(gestureListener)
     imageView.isClickable = true
     imageView.isLongClickable = true
+    // TV: a clickable image would take the remote's focus from the pager, and with it the center
+    // key (the bars) and the first press of an arrow
+    if (context.isTv()) imageView.isFocusable = false
   }
 
   fun getImageView(): HighlightingImageView = imageView
